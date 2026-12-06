@@ -75,3 +75,4 @@ export class Global {
         }
     }
 }
+//# sourceMappingURL=global.js.map

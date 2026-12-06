@@ -124,3 +124,4 @@ export class StyleChain extends Writer {
     }
 }
 export function FormatStyle(options = {}) { return StyleChain.create(options); }
+//# sourceMappingURL=FormatStyle.js.map

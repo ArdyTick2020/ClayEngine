@@ -15,3 +15,4 @@ export const lengthUnit = '(?:px|em|rem|r?ex|r?ch|r?cap|r?ic|r?lh|cm|mm|in|pt|pc
 export const lengthRE = new RegExp(`^[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:e[+-]?\\d+)?(?:${lengthUnit}|%)$`, 'i');
 export const wideRE = /^(?:inherit|initial|unset|revert(?:-layer)?)$/;
 export const functionRE = /^(?:var|calc|clamp|min|max|env|anchor-size)\(/i;
+//# sourceMappingURL=config.js.map

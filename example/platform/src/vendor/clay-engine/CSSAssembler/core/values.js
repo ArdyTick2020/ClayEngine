@@ -119,3 +119,4 @@ export function transition(config) {
     const css = [property, timeValue(config.duration ?? 0, false), cssValue(config.easing ?? 'ease'), timeValue(config.delay ?? 0, true)].join(' ');
     return Object.freeze({ kind: 'transition', css, toString: () => css });
 }
+//# sourceMappingURL=values.js.map

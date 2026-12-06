@@ -10,15 +10,32 @@
         ".": {
             "types": "./index.d.ts",
             "import": "./index.js"
-        }
+        },
+        "./AutoData": {
+            "types": "./AutoData/d.type/index.d.ts",
+            "import": "./AutoData/index.js"
+        },
+        "./AutoData/*": "./AutoData/*",
+        "./CSSAssembler": {
+            "types": "./CSSAssembler/d.type/index.d.ts",
+            "import": "./CSSAssembler/index.js"
+        },
+        "./CSSAssembler/*": "./CSSAssembler/*",
+        "./CompBuilder": {
+            "types": "./CompBuilder/d.type/index.d.ts",
+            "import": "./CompBuilder/index.js"
+        },
+        "./CompBuilder/*": "./CompBuilder/*",
+        "./Public/*": "./Public/*"
     },
     "files": [
         "index.js",
+        "index.js.map",
         "index.d.ts",
         "AutoData",
         "CSSAssembler",
+        "CompBuilder",
         "Public",
-        "WebDom",
         "docs",
         "README.md"
     ]

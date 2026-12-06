@@ -1,4 +1,4 @@
-import { ResponsiveProxy } from './ResponsiveProxy.js';
+import { ResponsiveProxy } from "./ResponsiveProxy.js";
 export class DataItem {
     reactive;
     constructor(reactive = new ResponsiveProxy()) {
@@ -75,3 +75,4 @@ export class DataItem {
 }
 /** 内部共享默认 DataItem 实例，供各内置 Ref 工厂复用同一 ResponsiveProxy */
 export const defaultDataItem = new DataItem();
+//# sourceMappingURL=DataItem.js.map

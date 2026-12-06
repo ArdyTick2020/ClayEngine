@@ -55,3 +55,4 @@ export function canonical(ds) {
     });
     return ranked.sort((a, b) => a.rank - b.rank || (a.d.property < b.d.property ? -1 : a.d.property > b.d.property ? 1 : 0));
 }
+//# sourceMappingURL=canonical.js.map

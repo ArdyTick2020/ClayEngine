@@ -18,8 +18,8 @@
     "index.d.ts",
     "AutoData",
     "CSSAssembler",
-    "common",
-    "WebDom",
+    "CompBuilder",
+    "Public",
     "vendor"
   ],
   "scripts": {

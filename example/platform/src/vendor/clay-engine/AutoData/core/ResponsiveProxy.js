@@ -149,3 +149,4 @@ export class ResponsiveProxy {
         return val !== null && typeof val === 'object';
     }
 }
+//# sourceMappingURL=ResponsiveProxy.js.map

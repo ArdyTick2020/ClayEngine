@@ -1,5 +1,5 @@
 /* 防抖响应式引用 */
-import { defaultDataItem } from '../core/DataItem.js';
+import { defaultDataItem } from "../core/DataItem.js";
 function normalizeDelay(delay) {
     return Number.isFinite(delay) ? Math.max(0, delay) : 300;
 }
@@ -25,3 +25,4 @@ export function waitRef(value, delay = 300) {
         }
     };
 }
+//# sourceMappingURL=waitRef.js.map

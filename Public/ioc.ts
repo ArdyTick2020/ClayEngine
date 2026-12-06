@@ -19,6 +19,39 @@ function ensureGlobalMap<K, V>(key: string): Map<K, V> {
     return map;
 }
 
+function assertValidKey(key: unknown, field: string): string {
+    if (typeof key !== 'string' || !key.trim()) {
+        throw new TypeError(`[Ioc] ${field} 必须是非空字符串`);
+    }
+    return key;
+}
+
+function readGlobalConfig(): IocConfig | undefined {
+    const raw = Global.get<unknown>(IOC_CONFIG_KEY);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+    return raw as IocConfig;
+}
+
+function validateDistinctKeys(keys: {
+    registryKey: string;
+    mutexKey: string;
+    subKey: string;
+    eventKey: string;
+}): void {
+    const seen = new Map<string, string>();
+    for (const [field, val] of Object.entries(keys)) {
+        assertValidKey(val, field);
+        if (val === IOC_CONFIG_KEY) {
+            throw new Error(`[Ioc] ${field} 不能使用保留配置键 "${IOC_CONFIG_KEY}"`);
+        }
+        const conflict = seen.get(val);
+        if (conflict) {
+            throw new Error(`[Ioc] 存储键冲突：${conflict} 与 ${field} 不能共用 "${val}"`);
+        }
+        seen.set(val, field);
+    }
+}
+
 function hasSendMethod(ch: unknown): ch is { send: (arg: any) => unknown } {
     return (
         Boolean(ch) &&
@@ -72,6 +105,8 @@ export interface SendQueueItem<T = unknown> {
  * - {@link receive_chanel} 接收通道（可选）
  * - {@link mutex} 互斥锁（可选）
  * - {@link sendQueue} 发送队列（可选）
+ * - {@link registryKey} 可选角色注册表 key（默认跟随当前 effect() 生效配置或 'tel_characters'）
+ * - {@link mutexKey} 可选共享锁 key（默认跟随当前 effect() 生效配置或 'tel_shared_mutex'）
  */
 export interface TelCharacterOptions {
     id: number;
@@ -79,6 +114,8 @@ export interface TelCharacterOptions {
     receive_chanel?: unknown;
     mutex?: _Mutex | null;
     sendQueue?: SendQueueItem[];
+    registryKey?: string;
+    mutexKey?: string;
 }
 
 /**
@@ -153,21 +190,39 @@ export class TelCharacter {
     public receive_chanel: unknown;
     public mutex: _Mutex | null;
     public sendQueue: SendQueueItem[];
+    public readonly registryKey: string;
 
     public constructor(options: TelCharacterOptions) {
-        const sharedMutex = options.mutex ?? Global.get<_Mutex>(IOC_MUTEX_KEY) ?? mutex;
-        if (!Global.has(IOC_MUTEX_KEY)) {
-            Global.set<_Mutex>(IOC_MUTEX_KEY, sharedMutex);
+        const activeCfg = readGlobalConfig();
+        const resolvedRegistryKey =
+            options.registryKey !== undefined
+                ? assertValidKey(options.registryKey, 'TelCharacter.registryKey')
+                : activeCfg?.registryKey ?? IOC_REGISTRY_KEY;
+        const resolvedMutexKey =
+            options.mutexKey !== undefined
+                ? assertValidKey(options.mutexKey, 'TelCharacter.mutexKey')
+                : activeCfg?.mutexKey ?? IOC_MUTEX_KEY;
+
+        let resolvedMutex: _Mutex | null;
+        if (options.mutex !== undefined) {
+            resolvedMutex = options.mutex;
+        } else {
+            const existing = Global.get<_Mutex>(resolvedMutexKey);
+            resolvedMutex = existing ?? mutex;
+            if (!Global.has(resolvedMutexKey)) {
+                Global.set<_Mutex>(resolvedMutexKey, resolvedMutex);
+            }
         }
 
         this.id = options.id;
         this.send_chanel = options.send_chanel ?? null;
         this.receive_chanel = options.receive_chanel ?? null;
-        this.mutex = sharedMutex;
+        this.mutex = resolvedMutex;
         this.sendQueue = options.sendQueue ?? [];
+        this.registryKey = resolvedRegistryKey;
         this.mutex?.ensureParticipant(this.id);
 
-        ensureGlobalMap<number, TelCharacter>(IOC_REGISTRY_KEY).set(this.id, this);
+        ensureGlobalMap<number, TelCharacter>(resolvedRegistryKey).set(this.id, this);
     }
 }
 
@@ -178,9 +233,13 @@ export interface IocConfig {
     registryKey?: string;
     mutexKey?: string;
     subKey?: string;
+    eventKey?: string;
 }
 
-export interface IocOptions extends IocConfig {}
+export interface IocOptions extends IocConfig {
+    /** 可选命名空间：一次性隔离 registryKey / mutexKey / subKey / eventKey，避免多模块互相污染 */
+    scope?: string;
+}
 
 /// 控制反转调度类：统一管理角色的加锁、队列发送、超时退回重试与接收拆箱校验
 export class Ioc {
@@ -190,7 +249,15 @@ export class Ioc {
     private readonly receivingCharacters = new Set<number>();
 
     public constructor(options: IocOptions = {}) {
-        Object.assign(this.pending, options);
+        const { scope, ...rest } = options;
+        if (scope !== undefined) {
+            this.scope(scope);
+        }
+        if (rest.registryKey !== undefined) assertValidKey(rest.registryKey, 'registryKey');
+        if (rest.mutexKey !== undefined) assertValidKey(rest.mutexKey, 'mutexKey');
+        if (rest.subKey !== undefined) assertValidKey(rest.subKey, 'subKey');
+        if (rest.eventKey !== undefined) assertValidKey(rest.eventKey, 'eventKey');
+        Object.assign(this.pending, rest);
         this.ensureStores();
     }
 
@@ -200,7 +267,7 @@ export class Ioc {
     ): NonNullable<IocConfig[K]> {
         return (
             this.pending[key] ??
-            Global.get<IocConfig>(IOC_CONFIG_KEY)?.[key] ??
+            readGlobalConfig()?.[key] ??
             fallback
         ) as NonNullable<IocConfig[K]>;
     }
@@ -225,6 +292,15 @@ export class Ioc {
         return this.resolveConfig('subKey', IOC_P2P_SUB_KEY);
     }
 
+    private get eventKey(): string {
+        if (this.pending.eventKey !== undefined) return this.pending.eventKey;
+        const globalEventKey = readGlobalConfig()?.eventKey;
+        if (this.pending.registryKey !== undefined && this.pending.registryKey !== IOC_REGISTRY_KEY) {
+            return `${this.pending.registryKey}:events`;
+        }
+        return globalEventKey ?? IOC_EVENT_KEY;
+    }
+
     /// 链式配置：单次确认超时（ms）
     public ackTimeout(ms: number): this {
         this.pending.ackTimeoutMs = normalizeTimeout(ms);
@@ -239,31 +315,84 @@ export class Ioc {
 
     /// 链式配置：角色注册表在 Global 中的 key
     public registry(key: string): this {
-        this.pending.registryKey = key;
+        this.pending.registryKey = assertValidKey(key, 'registryKey');
         return this;
     }
 
     /// 链式配置：共享锁在 Global 中的 key
     public mutex(key: string): this {
-        this.pending.mutexKey = key;
+        this.pending.mutexKey = assertValidKey(key, 'mutexKey');
         return this;
     }
 
     /// 链式配置：P2P 订阅表在 Global 中的 key
     public subs(key: string): this {
-        this.pending.subKey = key;
+        this.pending.subKey = assertValidKey(key, 'subKey');
         return this;
     }
 
-    /// 使配置生效：写入 Global 并初始化对应存储，之后正常使用共享单例 ioc 即可
+    /// 链式配置：单工事件表在 Global 中的 key
+    public events(key: string): this {
+        this.pending.eventKey = assertValidKey(key, 'eventKey');
+        return this;
+    }
+
+    /// 链式配置：为当前实例分配独立命名空间（不调用 effect() 即不污染全局单例 ioc）
+    public scope(namespace: string): this {
+        const ns = assertValidKey(namespace, 'scope');
+        this.pending.registryKey = `${ns}:characters`;
+        this.pending.mutexKey = `${ns}:mutex`;
+        this.pending.subKey = `${ns}:subs`;
+        this.pending.eventKey = `${ns}:events`;
+        return this;
+    }
+
+    /// 显式将角色注册到当前 Ioc 实例对应的注册表（适合独立隔离实例复用已有角色）
+    public register(character: TelCharacter): this {
+        ensureGlobalMap<number, TelCharacter>(this.registryKey).set(character.id, character);
+        return this;
+    }
+
+    /// 使配置生效：校验存储键后写入 Global 并初始化对应存储，之后正常使用共享单例 ioc 即可
     public effect(): Ioc {
         const config: Required<IocConfig> = {
             ackTimeoutMs: this.ackTimeoutMs,
             maxRetries: this.maxRetries,
             registryKey: this.registryKey,
             mutexKey: this.mutexKey,
-            subKey: this.subKey
+            subKey: this.subKey,
+            eventKey: this.eventKey
         };
+        validateDistinctKeys({
+            registryKey: config.registryKey,
+            mutexKey: config.mutexKey,
+            subKey: config.subKey,
+            eventKey: config.eventKey
+        });
+
+        const prev = readGlobalConfig();
+        if (prev) {
+            const changedKeys: string[] = [];
+            if (prev.registryKey && prev.registryKey !== config.registryKey) {
+                const oldMap = Global.get<unknown>(prev.registryKey);
+                if (oldMap instanceof Map && oldMap.size > 0) changedKeys.push(`registryKey(${prev.registryKey} -> ${config.registryKey})`);
+            }
+            if (prev.subKey && prev.subKey !== config.subKey) {
+                const oldMap = Global.get<unknown>(prev.subKey);
+                if (oldMap instanceof Map && oldMap.size > 0) changedKeys.push(`subKey(${prev.subKey} -> ${config.subKey})`);
+            }
+            if (prev.eventKey && prev.eventKey !== config.eventKey) {
+                const oldMap = Global.get<unknown>(prev.eventKey);
+                if (oldMap instanceof Map && oldMap.size > 0) changedKeys.push(`eventKey(${prev.eventKey} -> ${config.eventKey})`);
+            }
+            if (changedKeys.length > 0 && typeof console !== 'undefined' && typeof console.warn === 'function') {
+                console.warn(
+                    `[Ioc] effect() 覆盖了仍在使用的全局存储键：${changedKeys.join(', ')}。` +
+                    `如需多模块隔离，请直接使用 new Ioc({ scope: 'xxx' }) 独立实例而非重复调用 effect()。`
+                );
+            }
+        }
+
         Global.set(IOC_CONFIG_KEY, config);
         this.ensureStores();
         return ioc;
@@ -271,12 +400,18 @@ export class Ioc {
 
     /// 按当前 key 初始化 Global 中的锁 / 注册表 / 订阅表 / 事件表
     private ensureStores(): void {
+        validateDistinctKeys({
+            registryKey: this.registryKey,
+            mutexKey: this.mutexKey,
+            subKey: this.subKey,
+            eventKey: this.eventKey
+        });
         if (!Global.has(this.mutexKey)) {
             Global.set<_Mutex>(this.mutexKey, mutex);
         }
         ensureGlobalMap<number, TelCharacter>(this.registryKey);
         ensureGlobalMap<string, InternalP2pSubscription>(this.subKey);
-        ensureGlobalMap<string, Set<(senderId: number) => void>>(IOC_EVENT_KEY);
+        ensureGlobalMap<string, Set<(senderId: number) => void>>(this.eventKey);
     }
 
     private getSubMap(): Map<string, InternalP2pSubscription> {
@@ -284,7 +419,7 @@ export class Ioc {
     }
 
     private getEventMap(): Map<string, Set<(senderId: number) => void>> {
-        return ensureGlobalMap<string, Set<(senderId: number) => void>>(IOC_EVENT_KEY);
+        return ensureGlobalMap<string, Set<(senderId: number) => void>>(this.eventKey);
     }
 
     /**

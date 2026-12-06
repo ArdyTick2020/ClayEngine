@@ -1,5 +1,5 @@
 /* 持久化响应式引用（自动同步 localStorage / sessionStorage） */
-import { defaultDataItem } from '../core/DataItem.js';
+import { defaultDataItem } from "../core/DataItem.js";
 function resolveStorage(kind) {
     try {
         if (typeof window !== 'undefined' && window[kind]) {
@@ -65,3 +65,4 @@ export function localRef(key, defaultValue) {
 export function sessionRef(key, defaultValue) {
     return createStorageRef(key, defaultValue, resolveStorage('sessionStorage'));
 }
+//# sourceMappingURL=storageRef.js.map

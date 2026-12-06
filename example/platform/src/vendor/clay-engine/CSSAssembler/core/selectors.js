@@ -54,3 +54,4 @@ export function selector(path, leaf, mods, spec) {
     return `:where(${host})` + ':is(*,#fs-weight)'.repeat(spec[1]) +
         ':is(*,.fs-weight)'.repeat(spec[2]) + ':is(*,fs-weight)'.repeat(spec[3] - Number(!!mods.element)) + mods.element;
 }
+//# sourceMappingURL=selectors.js.map

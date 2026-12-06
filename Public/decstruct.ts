@@ -87,6 +87,49 @@ function isPropertyDescriptor(v: unknown): v is PropertyDescriptor {
     );
 }
 
+const STAGE3_KIND_MAP: Record<MemberKind, readonly string[]> = {
+    method: ['method'],
+    property: ['field'],
+    accessor: ['accessor', 'getter', 'setter'],
+};
+
+/** 按 (host, markToken) 去重：防止 Stage 3 非静态 addInitializer 在每次 new 时向原型重复追加相同标记 */
+const stage3Applied = new WeakMap<object, WeakSet<object>>();
+const pendingStage3Tokens = new Set<object>();
+
+let decstructDevWarnings = false;
+let decstructWarnReporter: (message: string) => void = (msg) => {
+    if (typeof console !== 'undefined' && typeof console.warn === 'function') console.warn(msg);
+};
+
+function warnDev(msg: string): void {
+    if (decstructDevWarnings) decstructWarnReporter(msg);
+}
+
+function assertStage3Kind(expected: MarkTargetKind, ctx: Stage3MemberContext | { kind?: string }): void {
+    if (expected === 'class') {
+        if (ctx.kind !== 'class') {
+            throw new TypeError(`[DecorativeStruct] 类装饰器不能用于 Stage 3 "${String(ctx.kind)}" 目标`);
+        }
+        return;
+    }
+    if (expected === 'parameter') {
+        throw new TypeError('[DecorativeStruct] ECMAScript Stage 3 装饰器规范不支持参数装饰器（parameter），请使用 legacy experimentalDecorators');
+    }
+    const allowed = STAGE3_KIND_MAP[expected];
+    if (!allowed.includes(ctx.kind ?? '')) {
+        throw new TypeError(
+            `[DecorativeStruct] "${expected}" 装饰器不能用于 Stage 3 "${String(ctx.kind)}" 目标（期望: ${allowed.join(' / ')}）`
+        );
+    }
+}
+
+function assertHandlerFn(handler: unknown, kind: MarkTargetKind): void {
+    if (handler !== undefined && typeof handler !== 'function') {
+        throw new TypeError(`[DecorativeStruct] .${kind}(handler) 的 handler 必须是函数或 undefined`);
+    }
+}
+
 /** 统一注册 method / property / accessor 的标记（兼容 Stage 3 与旧版装饰器） */
 function registerMemberMark<T>(
     kind: MemberKind,
@@ -97,17 +140,36 @@ function registerMemberMark<T>(
 ): boolean {
     if (isStage3Context(keyOrCtx)) {
         const ctx = keyOrCtx;
+        assertStage3Kind(kind, ctx);
+        const token = {};
+        if (!ctx.static) pendingStage3Tokens.add(token);
         ctx.addInitializer?.(function (this: any) {
+            pendingStage3Tokens.delete(token);
             const host = ctx.static ? this : Object.getPrototypeOf(this);
-            appendMark<T>(host, {
-                kind,
-                payload,
-                memberName: ctx.name,
-                isStatic: ctx.static,
-            });
+            if (host && (typeof host === 'object' || typeof host === 'function')) {
+                let seen = stage3Applied.get(host);
+                if (!seen) {
+                    seen = new WeakSet<object>();
+                    stage3Applied.set(host, seen);
+                }
+                if (!seen.has(token)) {
+                    seen.add(token);
+                    appendMark<T>(host, {
+                        kind,
+                        payload,
+                        memberName: ctx.name,
+                        isStatic: ctx.static,
+                    });
+                }
+            }
             onStage3Init?.(this, ctx);
         });
         return true;
+    }
+    if (!isLegacyHost(targetOrValue) || !isPropKey(keyOrCtx)) {
+        throw new TypeError(
+            `[DecorativeStruct] "${kind}" 装饰器收到非法目标参数（期望原型/构造器与成员名，或 Stage 3 context）`
+        );
     }
     appendMark<T>(targetOrValue, {
         kind,
@@ -192,58 +254,111 @@ function isDirectDecoratorCall(kind: MarkTargetKind, callArgs: readonly unknown[
     }
 }
 
+export interface DecorativeStructOptions {
+    /** 严格模式：禁止在同一实例上重复切换装饰目标或覆盖尚未 mark()/func() 产出的 handler */
+    strict?: boolean;
+}
+
 export class DecorativeStruct<T extends Record<string, any>> {
     private currentKind: MarkTargetKind = 'class';
+    private targetSelected = false;
+    private built = false;
+    private readonly strict: boolean;
     private handler?: EnhanceHandler<T, any, any>;
+
+    public constructor(options: DecorativeStructOptions = {}) {
+        this.strict = Boolean(options.strict);
+    }
+
+    /** 开关开发期时序/复用诊断警告（默认关闭，生产环境零开销） */
+    public static setDevWarnings(enabled: boolean, reporter?: (message: string) => void): void {
+        decstructDevWarnings = Boolean(enabled);
+        if (reporter) decstructWarnReporter = reporter;
+        else if (!enabled) {
+            decstructWarnReporter = (msg) => {
+                if (typeof console !== 'undefined' && typeof console.warn === 'function') console.warn(msg);
+            };
+        }
+    }
+
+    /** 返回尚未触发首次实例化（addInitializer）的 Stage 3 非静态成员装饰器数量 */
+    public static getPendingStage3Count(): number {
+        return pendingStage3Tokens.size;
+    }
+
+    private selectTarget(kind: MarkTargetKind, handler?: EnhanceHandler<T, any, any>): this {
+        assertHandlerFn(handler, kind);
+        if (this.targetSelected && !this.built) {
+            const msg = `[DecorativeStruct] 尚未调用 .mark()/.func() 就将目标从 "${this.currentKind}" 切换为 "${kind}"，先前的选择${this.handler ? '与 handler ' : ''}将被覆盖`;
+            if (this.strict) throw new Error(msg);
+            warnDev(msg);
+        } else if (this.built && this.currentKind !== kind) {
+            const msg = `[DecorativeStruct] 复用同一构建器实例将目标从 "${this.currentKind}" 切换为 "${kind}"（已生成的装饰器保持快照隔离，但建议为每个装饰器创建独立实例）`;
+            if (this.strict) throw new Error(msg);
+            warnDev(msg);
+        }
+        this.currentKind = kind;
+        this.handler = handler;
+        this.targetSelected = true;
+        this.built = false;
+        return this;
+    }
+
+    private assertSelected(methodName: 'mark' | 'func'): void {
+        if (!this.targetSelected) {
+            throw new Error(
+                `[DecorativeStruct] 调用 .${methodName}() 前必须先调用 .class() / .method() / .property() / .parameter() / .accessor() 指定装饰目标`
+            );
+        }
+        this.built = true;
+    }
 
     public class<C extends Constructor = Constructor>(
         handler?: EnhanceHandler<T, C, C | void>
     ): this {
-        this.currentKind = 'class';
-        this.handler = handler;
-        return this;
+        return this.selectTarget('class', handler);
     }
 
     public method<Fn extends (...args: any[]) => any = (...args: any[]) => any>(
         handler?: EnhanceHandler<T, Fn, Fn | void>
     ): this {
-        this.currentKind = 'method';
-        this.handler = handler;
-        return this;
+        return this.selectTarget('method', handler);
     }
 
     public property(
         handler?: EnhanceHandler<T, { target: any; key: string | symbol }, void>
     ): this {
-        this.currentKind = 'property';
-        this.handler = handler;
-        return this;
+        return this.selectTarget('property', handler);
     }
 
     public parameter(
         handler?: EnhanceHandler<T, { target: any; key: string | symbol | undefined; index: number }, void>
     ): this {
-        this.currentKind = 'parameter';
-        this.handler = handler;
-        return this;
+        return this.selectTarget('parameter', handler);
     }
 
     public accessor(handler?: EnhanceHandler<T, any, any>): this {
-        this.currentKind = 'accessor';
-        this.handler = handler;
-        return this;
+        return this.selectTarget('accessor', handler);
     }
 
     // 标记型：忽略传入的 handler，仅记录元信息
     public mark() {
+        this.assertSelected('mark');
         const kind = this.currentKind;
+        if (this.handler) {
+            warnDev(`[DecorativeStruct] .${kind}(handler).mark() 会忽略传入的 handler；如需执行增强逻辑请改用 .func()`);
+        }
 
         return (payload: T) => {
             if (kind === 'class') {
                 return <C extends Constructor>(
                     target: C,
-                    _context?: ClassDecoratorContext<C>
+                    context?: ClassDecoratorContext<C>
                 ): C => {
+                    if (isStage3Context(context)) assertStage3Kind('class', context as any);
+                    if (typeof target !== 'function') {
+                        throw new TypeError('[DecorativeStruct] "class" 装饰器只能应用于类构造器');
+                    }
                     appendMark<T>(target, {
                         kind: 'class',
                         payload,
@@ -260,6 +375,10 @@ export class DecorativeStruct<T extends Record<string, any>> {
                     propertyKey: string | symbol | undefined,
                     parameterIndex: number
                 ): void => {
+                    if (isStage3Context(propertyKey)) assertStage3Kind('parameter', propertyKey as any);
+                    if (!isLegacyHost(target) || typeof parameterIndex !== 'number' || !Number.isInteger(parameterIndex) || parameterIndex < 0) {
+                        throw new TypeError('[DecorativeStruct] "parameter" 装饰器需要有效的宿主对象与非负整数 parameterIndex');
+                    }
                     appendMark<T>(target, {
                         kind: 'parameter',
                         payload,
@@ -284,6 +403,7 @@ export class DecorativeStruct<T extends Record<string, any>> {
 
     // 功能型：记录元信息并执行选择器上注册的增强 handler
     public func() {
+        this.assertSelected('func');
         const kind = this.currentKind;
         const fn = this.handler;
 
@@ -297,8 +417,12 @@ export class DecorativeStruct<T extends Record<string, any>> {
                 case 'class':
                     return <C extends Constructor>(
                         target: C,
-                        _context?: ClassDecoratorContext<C>
+                        context?: ClassDecoratorContext<C>
                     ): C => {
+                        if (isStage3Context(context)) assertStage3Kind('class', context as any);
+                        if (typeof target !== 'function') {
+                            throw new TypeError('[DecorativeStruct] "class" 装饰器只能应用于类构造器');
+                        }
                         const meta = targetMeta<T>('class', [target]);
                         appendMark<T>(target, {
                             kind: 'class',
@@ -390,6 +514,10 @@ export class DecorativeStruct<T extends Record<string, any>> {
                         propertyKey: string | symbol | undefined,
                         parameterIndex: number
                     ): void => {
+                        if (isStage3Context(propertyKey)) assertStage3Kind('parameter', propertyKey as any);
+                        if (!isLegacyHost(target) || typeof parameterIndex !== 'number' || !Number.isInteger(parameterIndex) || parameterIndex < 0) {
+                            throw new TypeError('[DecorativeStruct] "parameter" 装饰器需要有效的宿主对象与非负整数 parameterIndex');
+                        }
                         const meta = targetMeta<T>('parameter', [target, propertyKey, parameterIndex]);
                         appendMark<T>(target, {
                             kind: 'parameter',
@@ -425,9 +553,16 @@ export class DecorativeStruct<T extends Record<string, any>> {
         T,
         K extends MemberKind
     >(ctor: Constructor, kind: K): MemberMarkEntry<T, K>[] {
-        return readTargetMarks<T>(ctor).filter(
+        const res = readTargetMarks<T>(ctor).filter(
             (m) => m.kind === kind
         ) as MemberMarkEntry<T, K>[];
+        if (res.length === 0 && pendingStage3Tokens.size > 0) {
+            warnDev(
+                `[DecorativeStruct] getMemberMarks(${ctor?.name || 'anonymous'}, "${kind}") 返回空数组，` +
+                `但当前仍有 ${pendingStage3Tokens.size} 个 Stage 3 非静态成员装饰器尚未实例化（请先执行 new ${ctor?.name || 'Class'}() 后再读取）。`
+            );
+        }
+        return res;
     }
 
     public static getParameterMarks<T>(ctor: Constructor): ParameterMarkEntry<T>[] {

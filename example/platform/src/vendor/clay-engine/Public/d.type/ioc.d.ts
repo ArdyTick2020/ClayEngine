@@ -31,6 +31,8 @@ export interface SendQueueItem<T = unknown> {
  * - {@link receive_chanel} 接收通道（可选）
  * - {@link mutex} 互斥锁（可选）
  * - {@link sendQueue} 发送队列（可选）
+ * - {@link registryKey} 可选角色注册表 key（默认跟随当前 effect() 生效配置或 'tel_characters'）
+ * - {@link mutexKey} 可选共享锁 key（默认跟随当前 effect() 生效配置或 'tel_shared_mutex'）
  */
 export interface TelCharacterOptions {
     id: number;
@@ -38,6 +40,8 @@ export interface TelCharacterOptions {
     receive_chanel?: unknown;
     mutex?: _Mutex | null;
     sendQueue?: SendQueueItem[];
+    registryKey?: string;
+    mutexKey?: string;
 }
 /**
  * 第三方 P2P 订阅通道句柄
@@ -66,6 +70,7 @@ export declare class TelCharacter {
     receive_chanel: unknown;
     mutex: _Mutex | null;
     sendQueue: SendQueueItem[];
+    readonly registryKey: string;
     constructor(options: TelCharacterOptions);
 }
 /** Ioc 运行参数：构造时可传，也可链式配置后 effect() 全局生效 */
@@ -75,8 +80,11 @@ export interface IocConfig {
     registryKey?: string;
     mutexKey?: string;
     subKey?: string;
+    eventKey?: string;
 }
 export interface IocOptions extends IocConfig {
+    /** 可选命名空间：一次性隔离 registryKey / mutexKey / subKey / eventKey，避免多模块互相污染 */
+    scope?: string;
 }
 export declare class Ioc {
     private readonly pending;
@@ -89,11 +97,15 @@ export declare class Ioc {
     private get registryKey();
     private get mutexKey();
     private get subKey();
+    private get eventKey();
     ackTimeout(ms: number): this;
     retries(count: number): this;
     registry(key: string): this;
     mutex(key: string): this;
     subs(key: string): this;
+    events(key: string): this;
+    scope(namespace: string): this;
+    register(character: TelCharacter): this;
     effect(): Ioc;
     private ensureStores;
     private getSubMap;

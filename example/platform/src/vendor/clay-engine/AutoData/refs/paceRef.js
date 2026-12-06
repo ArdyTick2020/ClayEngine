@@ -1,5 +1,5 @@
 /* 节流响应式引用 */
-import { defaultDataItem } from '../core/DataItem.js';
+import { defaultDataItem } from "../core/DataItem.js";
 export function paceRef(value, delay = 300) {
     const baseRef = defaultDataItem.handle(value);
     const safeDelay = Number.isFinite(delay) ? Math.max(0, delay) : 300;
@@ -33,3 +33,4 @@ export function paceRef(value, delay = 300) {
         }
     };
 }
+//# sourceMappingURL=paceRef.js.map

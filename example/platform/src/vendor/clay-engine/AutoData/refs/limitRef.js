@@ -1,5 +1,5 @@
 /* 写入校验与数据清洗响应式引用 */
-import { defaultDataItem } from '../core/DataItem.js';
+import { defaultDataItem } from "../core/DataItem.js";
 export function limitRef(value, sanitizer) {
     if (typeof sanitizer !== 'function') {
         throw new TypeError('[limitRef] sanitizer 必须是函数');
@@ -16,3 +16,4 @@ export function limitRef(value, sanitizer) {
         }
     };
 }
+//# sourceMappingURL=limitRef.js.map

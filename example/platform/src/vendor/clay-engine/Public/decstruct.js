@@ -39,21 +39,76 @@ function isPropertyDescriptor(v) {
         'enumerable' in v ||
         'configurable' in v);
 }
+const STAGE3_KIND_MAP = {
+    method: ['method'],
+    property: ['field'],
+    accessor: ['accessor', 'getter', 'setter'],
+};
+/** 按 (host, markToken) 去重：防止 Stage 3 非静态 addInitializer 在每次 new 时向原型重复追加相同标记 */
+const stage3Applied = new WeakMap();
+const pendingStage3Tokens = new Set();
+let decstructDevWarnings = false;
+let decstructWarnReporter = (msg) => {
+    if (typeof console !== 'undefined' && typeof console.warn === 'function')
+        console.warn(msg);
+};
+function warnDev(msg) {
+    if (decstructDevWarnings)
+        decstructWarnReporter(msg);
+}
+function assertStage3Kind(expected, ctx) {
+    if (expected === 'class') {
+        if (ctx.kind !== 'class') {
+            throw new TypeError(`[DecorativeStruct] 类装饰器不能用于 Stage 3 "${String(ctx.kind)}" 目标`);
+        }
+        return;
+    }
+    if (expected === 'parameter') {
+        throw new TypeError('[DecorativeStruct] ECMAScript Stage 3 装饰器规范不支持参数装饰器（parameter），请使用 legacy experimentalDecorators');
+    }
+    const allowed = STAGE3_KIND_MAP[expected];
+    if (!allowed.includes(ctx.kind ?? '')) {
+        throw new TypeError(`[DecorativeStruct] "${expected}" 装饰器不能用于 Stage 3 "${String(ctx.kind)}" 目标（期望: ${allowed.join(' / ')}）`);
+    }
+}
+function assertHandlerFn(handler, kind) {
+    if (handler !== undefined && typeof handler !== 'function') {
+        throw new TypeError(`[DecorativeStruct] .${kind}(handler) 的 handler 必须是函数或 undefined`);
+    }
+}
 /** 统一注册 method / property / accessor 的标记（兼容 Stage 3 与旧版装饰器） */
 function registerMemberMark(kind, payload, targetOrValue, keyOrCtx, onStage3Init) {
     if (isStage3Context(keyOrCtx)) {
         const ctx = keyOrCtx;
+        assertStage3Kind(kind, ctx);
+        const token = {};
+        if (!ctx.static)
+            pendingStage3Tokens.add(token);
         ctx.addInitializer?.(function () {
+            pendingStage3Tokens.delete(token);
             const host = ctx.static ? this : Object.getPrototypeOf(this);
-            appendMark(host, {
-                kind,
-                payload,
-                memberName: ctx.name,
-                isStatic: ctx.static,
-            });
+            if (host && (typeof host === 'object' || typeof host === 'function')) {
+                let seen = stage3Applied.get(host);
+                if (!seen) {
+                    seen = new WeakSet();
+                    stage3Applied.set(host, seen);
+                }
+                if (!seen.has(token)) {
+                    seen.add(token);
+                    appendMark(host, {
+                        kind,
+                        payload,
+                        memberName: ctx.name,
+                        isStatic: ctx.static,
+                    });
+                }
+            }
             onStage3Init?.(this, ctx);
         });
         return true;
+    }
+    if (!isLegacyHost(targetOrValue) || !isPropKey(keyOrCtx)) {
+        throw new TypeError(`[DecorativeStruct] "${kind}" 装饰器收到非法目标参数（期望原型/构造器与成员名，或 Stage 3 context）`);
     }
     appendMark(targetOrValue, {
         kind,
@@ -126,38 +181,85 @@ function isDirectDecoratorCall(kind, callArgs) {
 }
 export class DecorativeStruct {
     currentKind = 'class';
+    targetSelected = false;
+    built = false;
+    strict;
     handler;
-    class(handler) {
-        this.currentKind = 'class';
+    constructor(options = {}) {
+        this.strict = Boolean(options.strict);
+    }
+    /** 开关开发期时序/复用诊断警告（默认关闭，生产环境零开销） */
+    static setDevWarnings(enabled, reporter) {
+        decstructDevWarnings = Boolean(enabled);
+        if (reporter)
+            decstructWarnReporter = reporter;
+        else if (!enabled) {
+            decstructWarnReporter = (msg) => {
+                if (typeof console !== 'undefined' && typeof console.warn === 'function')
+                    console.warn(msg);
+            };
+        }
+    }
+    /** 返回尚未触发首次实例化（addInitializer）的 Stage 3 非静态成员装饰器数量 */
+    static getPendingStage3Count() {
+        return pendingStage3Tokens.size;
+    }
+    selectTarget(kind, handler) {
+        assertHandlerFn(handler, kind);
+        if (this.targetSelected && !this.built) {
+            const msg = `[DecorativeStruct] 尚未调用 .mark()/.func() 就将目标从 "${this.currentKind}" 切换为 "${kind}"，先前的选择${this.handler ? '与 handler ' : ''}将被覆盖`;
+            if (this.strict)
+                throw new Error(msg);
+            warnDev(msg);
+        }
+        else if (this.built && this.currentKind !== kind) {
+            const msg = `[DecorativeStruct] 复用同一构建器实例将目标从 "${this.currentKind}" 切换为 "${kind}"（已生成的装饰器保持快照隔离，但建议为每个装饰器创建独立实例）`;
+            if (this.strict)
+                throw new Error(msg);
+            warnDev(msg);
+        }
+        this.currentKind = kind;
         this.handler = handler;
+        this.targetSelected = true;
+        this.built = false;
         return this;
+    }
+    assertSelected(methodName) {
+        if (!this.targetSelected) {
+            throw new Error(`[DecorativeStruct] 调用 .${methodName}() 前必须先调用 .class() / .method() / .property() / .parameter() / .accessor() 指定装饰目标`);
+        }
+        this.built = true;
+    }
+    class(handler) {
+        return this.selectTarget('class', handler);
     }
     method(handler) {
-        this.currentKind = 'method';
-        this.handler = handler;
-        return this;
+        return this.selectTarget('method', handler);
     }
     property(handler) {
-        this.currentKind = 'property';
-        this.handler = handler;
-        return this;
+        return this.selectTarget('property', handler);
     }
     parameter(handler) {
-        this.currentKind = 'parameter';
-        this.handler = handler;
-        return this;
+        return this.selectTarget('parameter', handler);
     }
     accessor(handler) {
-        this.currentKind = 'accessor';
-        this.handler = handler;
-        return this;
+        return this.selectTarget('accessor', handler);
     }
     // 标记型：忽略传入的 handler，仅记录元信息
     mark() {
+        this.assertSelected('mark');
         const kind = this.currentKind;
+        if (this.handler) {
+            warnDev(`[DecorativeStruct] .${kind}(handler).mark() 会忽略传入的 handler；如需执行增强逻辑请改用 .func()`);
+        }
         return (payload) => {
             if (kind === 'class') {
-                return (target, _context) => {
+                return (target, context) => {
+                    if (isStage3Context(context))
+                        assertStage3Kind('class', context);
+                    if (typeof target !== 'function') {
+                        throw new TypeError('[DecorativeStruct] "class" 装饰器只能应用于类构造器');
+                    }
                     appendMark(target, {
                         kind: 'class',
                         payload,
@@ -169,6 +271,11 @@ export class DecorativeStruct {
             }
             if (kind === 'parameter') {
                 return (target, propertyKey, parameterIndex) => {
+                    if (isStage3Context(propertyKey))
+                        assertStage3Kind('parameter', propertyKey);
+                    if (!isLegacyHost(target) || typeof parameterIndex !== 'number' || !Number.isInteger(parameterIndex) || parameterIndex < 0) {
+                        throw new TypeError('[DecorativeStruct] "parameter" 装饰器需要有效的宿主对象与非负整数 parameterIndex');
+                    }
                     appendMark(target, {
                         kind: 'parameter',
                         payload,
@@ -188,6 +295,7 @@ export class DecorativeStruct {
     }
     // 功能型：记录元信息并执行选择器上注册的增强 handler
     func() {
+        this.assertSelected('func');
         const kind = this.currentKind;
         const fn = this.handler;
         // payloadArgs：调用工厂时传入的实参，按顺序排在前面
@@ -197,7 +305,12 @@ export class DecorativeStruct {
             const handlerArgs = (meta) => [...payloadArgs, meta];
             switch (kind) {
                 case 'class':
-                    return (target, _context) => {
+                    return (target, context) => {
+                        if (isStage3Context(context))
+                            assertStage3Kind('class', context);
+                        if (typeof target !== 'function') {
+                            throw new TypeError('[DecorativeStruct] "class" 装饰器只能应用于类构造器');
+                        }
                         const meta = targetMeta('class', [target]);
                         appendMark(target, {
                             kind: 'class',
@@ -256,6 +369,11 @@ export class DecorativeStruct {
                     };
                 case 'parameter':
                     return (target, propertyKey, parameterIndex) => {
+                        if (isStage3Context(propertyKey))
+                            assertStage3Kind('parameter', propertyKey);
+                        if (!isLegacyHost(target) || typeof parameterIndex !== 'number' || !Number.isInteger(parameterIndex) || parameterIndex < 0) {
+                            throw new TypeError('[DecorativeStruct] "parameter" 装饰器需要有效的宿主对象与非负整数 parameterIndex');
+                        }
                         const meta = targetMeta('parameter', [target, propertyKey, parameterIndex]);
                         appendMark(target, {
                             kind: 'parameter',
@@ -284,9 +402,15 @@ export class DecorativeStruct {
         return readMarks(ctor).filter((m) => m.kind === 'class');
     }
     static getMemberMarks(ctor, kind) {
-        return readTargetMarks(ctor).filter((m) => m.kind === kind);
+        const res = readTargetMarks(ctor).filter((m) => m.kind === kind);
+        if (res.length === 0 && pendingStage3Tokens.size > 0) {
+            warnDev(`[DecorativeStruct] getMemberMarks(${ctor?.name || 'anonymous'}, "${kind}") 返回空数组，` +
+                `但当前仍有 ${pendingStage3Tokens.size} 个 Stage 3 非静态成员装饰器尚未实例化（请先执行 new ${ctor?.name || 'Class'}() 后再读取）。`);
+        }
+        return res;
     }
     static getParameterMarks(ctor) {
         return readTargetMarks(ctor).filter((m) => m.kind === 'parameter');
     }
 }
+//# sourceMappingURL=decstruct.js.map

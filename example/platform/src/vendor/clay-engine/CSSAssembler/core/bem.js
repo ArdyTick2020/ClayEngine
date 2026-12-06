@@ -14,3 +14,4 @@ export function segment(s) {
 }
 const short = { d: 'svg-d', width: 'w', height: 'h', color: 'col', opacity: 'op', display: 'd', position: 'pos', margin: 'mg', padding: 'pd', background: 'bg', border: 'bd', animation: 'anim', transition: 'tr', outline: 'out' };
 export function bem(id, part, d) { return `${d ? (short[d.property] ?? d.property.replace(/^-webkit-/, 'wk-')) : 'scope'}-${segment(id.name)}${part}_${id.hash}`; }
+//# sourceMappingURL=bem.js.map
