@@ -1,0 +1,25 @@
+{
+    "name": "clay-engine",
+    "version": "1.0.0",
+    "type": "module",
+    "description": "ClayEngine：AutoData 响应式数据、CSSAssembler 运行时样式与公共 IoC 能力",
+    "main": "./index.js",
+    "module": "./index.js",
+    "types": "./index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./index.d.ts",
+            "import": "./index.js"
+        }
+    },
+    "files": [
+        "index.js",
+        "index.d.ts",
+        "AutoData",
+        "CSSAssembler",
+        "Public",
+        "WebDom",
+        "docs",
+        "README.md"
+    ]
+}

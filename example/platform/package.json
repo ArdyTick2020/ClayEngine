@@ -1,0 +1,25 @@
+{
+  "name": "claymart-platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ClayMart Amazon-Style E-Commerce Frontend (Vue 3 + D3.js + Element Plus + ClayEngine JS Build)",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "test": "node --test test/engine.smoke.mjs",
+    "sync:engine": "node -e \"import('node:fs').then(fs=>{fs.rmSync('src/vendor/clay-engine',{recursive:true,force:true});fs.cpSync('../../.target/clay-engine-js','src/vendor/clay-engine',{recursive:true});console.log('Synced clay-engine JS build');})\""
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.1",
+    "d3": "^7.9.0",
+    "element-plus": "^2.8.4",
+    "vue": "^3.5.10",
+    "vue-router": "^4.4.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.1.4",
+    "vite": "^5.4.8"
+  }
+}

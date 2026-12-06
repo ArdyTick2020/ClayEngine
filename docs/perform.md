@@ -78,15 +78,16 @@ perform_execute(el, {}, () => {
 import { perform_execute } from '../Public/perform'
 
 // 不传 handler：handle 立即 resolve，监控持续运行
-const session = perform_execute(el)
-session.report((r) => console.log('实时报告', r))
+const handle = perform_execute(el)
+handle.report((r) => console.log('实时报告', r))
+
+// await 拿到 PerformResult 后，调用 result.stop() 停止全部观察器
+// （注意：PerformHandle 仅暴露 Promise 接口与 .report()，stop() 在 resolve 后的结果对象上）
+const snapshot = await handle
+console.log(snapshot.status, snapshot.report.length)
 
 // 需要结束时手动停止全部观察器
-session.stop()
-
-// 注意：await 拿到的 status / report[i] 是 resolve 那一刻的快照
-const snapshot = await session
-console.log(snapshot.status, snapshot.report.length)
+snapshot.stop()
 ```
 
 ----
@@ -131,6 +132,9 @@ console.log(OJStatus[result.status]) // 数字转名称，如 'TLE'
 // render：ResizeObserver 只监听目标元素，且元素需带 data-perform-track-size="true"
 // lcp（可视）：IntersectionObserver 进入视口时，用「进入监控至今耗时」对比 lcpMs
 // memory：MutationObserver 任意 DOM 变更都会触发一次内存检查
+// 非法 el（null/非对象）会抛出 TypeError；NaN/非有限值阈值会自动回退为安全默认值
+// 在无 requestAnimationFrame 的非浏览器环境中自动降级为 setTimeout(..., 0)
+// 根入口 index.ts 默认未导出 perform_execute，需通过子路径 '../Public/perform'（或构建产物 Public/perform.js）导入
 
 const el = document.getElementById('app') as HTMLElement
 el.dataset.performTrackSize = 'true' // 需要统计 render 耗时才加

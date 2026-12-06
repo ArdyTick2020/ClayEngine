@@ -17,7 +17,9 @@ export class _Mutex {
     private readonly yieldTick: () => Promise<void>;
 
     public constructor(participantCount = 2, yieldTick?: () => Promise<void>) {
-        const size = Math.max(1, participantCount);
+        const size = Number.isFinite(participantCount)
+            ? Math.max(1, Math.floor(participantCount))
+            : 2;
         this.lock = {
             count: size,
             choosing: new Array<boolean>(size).fill(false),
@@ -53,37 +55,43 @@ export class _Mutex {
     public async acquire(id: number): Promise<() => void> {
         this.ensureParticipant(id);
 
-        const { choosing, tickets, count } = this.lock;
+        const { choosing, tickets } = this.lock;
 
-        // 1. 取号阶段：先声明正在取号，再取当前最大号 + 1
-        choosing[id] = true;
-        await this.yieldTick();
+        try {
+            // 1. 取号阶段：先声明正在取号，再取当前最大号 + 1（实时读取 this.lock.count 应对并发扩容）
+            choosing[id] = true;
+            await this.yieldTick();
 
-        let maxTicket = 0;
-        for (let j = 0; j < count; j++) {
-            if (tickets[j] > maxTicket) {
-                maxTicket = tickets[j];
+            let maxTicket = 0;
+            for (let j = 0; j < this.lock.count; j++) {
+                if (tickets[j] > maxTicket) {
+                    maxTicket = tickets[j];
+                }
             }
-        }
-        tickets[id] = maxTicket + 1;
+            tickets[id] = maxTicket + 1;
 
-        choosing[id] = false;
-        await this.yieldTick();
+            choosing[id] = false;
+            await this.yieldTick();
 
-        // 2. 等待阶段：对所有其他参与者 j，等待其完成取号，且当前轮到 id
-        for (let j = 0; j < count; j++) {
-            if (j === id) continue;
+            // 2. 等待阶段：对所有其他参与者 j，等待其完成取号，且当前轮到 id
+            for (let j = 0; j < this.lock.count; j++) {
+                if (j === id) continue;
 
-            while (choosing[j]) {
-                await this.yieldTick();
+                while (choosing[j]) {
+                    await this.yieldTick();
+                }
+
+                while (
+                    tickets[j] !== 0 &&
+                    (tickets[j] < tickets[id] || (tickets[j] === tickets[id] && j < id))
+                ) {
+                    await this.yieldTick();
+                }
             }
-
-            while (
-                tickets[j] !== 0 &&
-                (tickets[j] < tickets[id] || (tickets[j] === tickets[id] && j < id))
-            ) {
-                await this.yieldTick();
-            }
+        } catch (err) {
+            choosing[id] = false;
+            tickets[id] = 0;
+            throw err;
         }
 
         // 3. 进入临界区

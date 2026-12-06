@@ -1,0 +1,25 @@
+{
+  "user-alice": {
+    "userId": "user-alice",
+    "updatedAt": "2026-12-06T03:00:00.000Z",
+    "items": [
+      {
+        "productId": "prod-1002",
+        "quantity": 1,
+        "selected": true,
+        "addedAt": "2026-12-05T14:20:00.000Z"
+      },
+      {
+        "productId": "prod-1006",
+        "quantity": 2,
+        "selected": true,
+        "addedAt": "2026-12-06T02:10:00.000Z"
+      }
+    ]
+  },
+  "user-bob": {
+    "userId": "user-bob",
+    "updatedAt": "2026-12-05T10:00:00.000Z",
+    "items": []
+  }
+}

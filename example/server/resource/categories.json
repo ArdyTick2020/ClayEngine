@@ -1,0 +1,66 @@
+[
+  {
+    "id": "electronics",
+    "name": "数码电子",
+    "enName": "Electronics",
+    "icon": "Monitor",
+    "color": "#007185",
+    "description": "耳机、显示器、键盘与智能硬件"
+  },
+  {
+    "id": "computers",
+    "name": "电脑办公",
+    "enName": "Computers",
+    "icon": "Cpu",
+    "color": "#232f3e",
+    "description": "轻薄本、扩展坞、机械外设"
+  },
+  {
+    "id": "home",
+    "name": "家居生活",
+    "enName": "Home & Kitchen",
+    "icon": "House",
+    "color": "#c7511f",
+    "description": "咖啡机、护眼灯、空气净化设备"
+  },
+  {
+    "id": "fashion",
+    "name": "服饰箱包",
+    "enName": "Fashion",
+    "icon": "ShoppingBag",
+    "color": "#8a4b08",
+    "description": "通勤背包、冲锋衣、轻量运动鞋"
+  },
+  {
+    "id": "books",
+    "name": "图书文具",
+    "enName": "Books",
+    "icon": "Reading",
+    "color": "#067d62",
+    "description": "计算机经典、设计美学与手账"
+  },
+  {
+    "id": "sports",
+    "name": "运动户外",
+    "enName": "Sports",
+    "icon": "Bicycle",
+    "color": "#1a73e8",
+    "description": "露营装备、瑜伽垫、智能运动表"
+  },
+  {
+    "id": "audio",
+    "name": "影音娱乐",
+    "enName": "Audio",
+    "icon": "Headset",
+    "color": "#6b21a8",
+    "description": "主动降噪耳机、便携音箱、麦克风"
+  },
+  {
+    "id": "gaming",
+    "name": "游戏设备",
+    "enName": "Gaming",
+    "icon": "Aim",
+    "color": "#b12704",
+    "description": "高刷显示器、手柄与电竞椅"
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "user-alice",
+    "email": "alice@claymart.com",
+    "passwordHash": "salt_alice_2026:09ab7246672f27a5eec132091b3754abd45c651e396014013c22a4dd9054e5cb",
+    "name": "林清浅 (Alice)",
+    "phone": "138-0013-8001",
+    "tier": "Prime 会员",
+    "avatarColor": "#ff9900",
+    "bio": "前端架构师 / 数码外设与手冲咖啡爱好者",
+    "createdAt": "2025-06-15T10:00:00.000Z"
+  },
+  {
+    "id": "user-bob",
+    "email": "bob@claymart.com",
+    "passwordHash": "salt_bob_2026:bbc2bf680ea524e7b1335f4b3b81955aebd172e781e2f9497c0521dd7396abe0",
+    "name": "陈明远 (Bob)",
+    "phone": "139-0013-9002",
+    "tier": "普通会员",
+    "avatarColor": "#007185",
+    "bio": "全栈工程师 / 户外露营玩家",
+    "createdAt": "2026-01-20T09:30:00.000Z"
+  }
+]

@@ -164,7 +164,6 @@ export interface ComponentDescriptor<
  * - {@link setEmits} 设置组件事件
  * - {@link setDirectives} 设置组件指令
  * - {@link setNode} 设置组件节点
- * - {@link setRender} 设置组件渲染函数
  * - {@link setSetup} 设置组件 setup 函数
  * - {@link build} 构建组件
  */

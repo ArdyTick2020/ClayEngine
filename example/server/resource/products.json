@@ -1,0 +1,1405 @@
+[
+  {
+    "id": "prod-1001",
+    "sku": "CM-AUD-01",
+    "categoryId": "audio",
+    "brand": "SonicArc",
+    "title": "SonicArc QuietPro X5 无线主动降噪头戴耳机 45dB 深度降噪 50小时续航",
+    "shortTitle": "QuietPro X5 降噪耳机",
+    "price": 1299,
+    "originalPrice": 1699,
+    "rating": 4.8,
+    "reviewCount": 2468,
+    "salesVolume": 6420,
+    "isPrime": true,
+    "isDeal": true,
+    "badge": "镇店之宝",
+    "theme": [
+      "#1a2433",
+      "#ff9900"
+    ],
+    "motif": "headphones",
+    "summary": "双馈混合主动降噪、40mm 镀钛动圈单元、空间音频与多设备无缝切换，适合通勤与深度办公。",
+    "highlights": [
+      "最高 45dB 自适应混合降噪",
+      "50 小时超长续航，快充 10 分钟听歌 5 小时",
+      "蓝牙 5.4 双设备同时连接",
+      "航空级蛋白皮记忆棉耳罩，仅重 248g"
+    ],
+    "specs": {
+      "连接方式": "蓝牙 5.4 / USB-C 无损 / 3.5mm",
+      "续航时间": "50 小时（开启降噪 36 小时）",
+      "重量": "248g",
+      "质保": "2 年官方换新"
+    },
+    "discountPercent": 24,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 1699
+      },
+      {
+        "date": "2026-09-22",
+        "price": 1665.02
+      },
+      {
+        "date": "2026-10-01",
+        "price": 1614.05
+      },
+      {
+        "date": "2026-10-15",
+        "price": 1682.01
+      },
+      {
+        "date": "2026-10-28",
+        "price": 1631.04
+      },
+      {
+        "date": "2026-11-05",
+        "price": 1563.08
+      },
+      {
+        "date": "2026-11-11",
+        "price": 1461.14
+      },
+      {
+        "date": "2026-11-20",
+        "price": 1597.06
+      },
+      {
+        "date": "2026-11-28",
+        "price": 1546.09
+      },
+      {
+        "date": "2026-12-06",
+        "price": 1299
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1002",
+    "sku": "CM-CMP-02",
+    "categoryId": "computers",
+    "brand": "KeyForge",
+    "title": "KeyForge Pro 75% Gasket 铝坨坨三模热插拔机械键盘 RGB 背光",
+    "shortTitle": "KeyForge 75% 铝壳键盘",
+    "price": 599,
+    "originalPrice": 749,
+    "rating": 4.9,
+    "reviewCount": 1820,
+    "salesVolume": 5180,
+    "isPrime": true,
+    "isDeal": true,
+    "badge": "销量冠军",
+    "theme": [
+      "#232f3e",
+      "#38bdf8"
+    ],
+    "motif": "keyboard",
+    "summary": "CNC 阳极氧化 6063 铝合金机身，五层消音填充，支持 VIA 改键与 Mac/Windows 双系统一键切换。",
+    "highlights": [
+      "6063 全铝 CNC 精雕机身与音量旋钮",
+      "有线 / 2.4G / 蓝牙 5.3 三模连接",
+      "4000mAh 锂电池，支持全键热插拔",
+      "出厂精润线性轴，手感顺滑低噪"
+    ],
+    "specs": {
+      "配列": "81 键 + 金属旋钮 (75%)",
+      "结构": "Leaf-Spring Gasket",
+      "键帽": "PBT 双色注塑原厂高度",
+      "重量": "1420g"
+    },
+    "discountPercent": 20,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 749
+      },
+      {
+        "date": "2026-09-22",
+        "price": 734.02
+      },
+      {
+        "date": "2026-10-01",
+        "price": 711.55
+      },
+      {
+        "date": "2026-10-15",
+        "price": 741.51
+      },
+      {
+        "date": "2026-10-28",
+        "price": 719.04
+      },
+      {
+        "date": "2026-11-05",
+        "price": 689.08
+      },
+      {
+        "date": "2026-11-11",
+        "price": 644.14
+      },
+      {
+        "date": "2026-11-20",
+        "price": 704.06
+      },
+      {
+        "date": "2026-11-28",
+        "price": 681.59
+      },
+      {
+        "date": "2026-12-06",
+        "price": 599
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1003",
+    "sku": "CM-ELC-03",
+    "categoryId": "electronics",
+    "brand": "LuminaView",
+    "title": "LuminaView 27英寸 4K UHD IPS 专业设计显示器 Type-C 90W 反向供电",
+    "shortTitle": "LuminaView 27寸 4K 显示器",
+    "price": 2199,
+    "originalPrice": 2799,
+    "rating": 4.7,
+    "reviewCount": 1134,
+    "salesVolume": 2890,
+    "isPrime": true,
+    "isDeal": true,
+    "badge": "限时直降",
+    "theme": [
+      "#0f172a",
+      "#00a8e1"
+    ],
+    "motif": "monitor",
+    "summary": "99% sRGB / 98% DCI-P3 广色域出厂逐台校色（ΔE<1.5），一线直连笔记本供电与数据传输。",
+    "highlights": [
+      "3840×2160 4K 超清防眩光 IPS 面板",
+      "USB-C 90W 一线通，内置 KVM 切换",
+      "硬件级低蓝光护眼认证",
+      "全功能升降旋转人体工学支架"
+    ],
+    "specs": {
+      "分辨率": "3840 × 2160 @ 60Hz",
+      "色域": "98% DCI-P3 / 100% sRGB",
+      "接口": "USB-C(90W) / HDMI 2.1 / DP 1.4",
+      "亮度": "400 cd/m² (HDR400)"
+    },
+    "discountPercent": 21,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 2799
+      },
+      {
+        "date": "2026-09-22",
+        "price": 2743.02
+      },
+      {
+        "date": "2026-10-01",
+        "price": 2659.05
+      },
+      {
+        "date": "2026-10-15",
+        "price": 2771.01
+      },
+      {
+        "date": "2026-10-28",
+        "price": 2687.04
+      },
+      {
+        "date": "2026-11-05",
+        "price": 2575.08
+      },
+      {
+        "date": "2026-11-11",
+        "price": 2407.14
+      },
+      {
+        "date": "2026-11-20",
+        "price": 2631.06
+      },
+      {
+        "date": "2026-11-28",
+        "price": 2547.09
+      },
+      {
+        "date": "2026-12-06",
+        "price": 2199
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1004",
+    "sku": "CM-HOM-04",
+    "categoryId": "home",
+    "brand": "CremaLab",
+    "title": "CremaLab Barista Mini 意式半自动浓缩咖啡机 15Bar PID 恒温蒸汽打奶",
+    "shortTitle": "CremaLab 意式咖啡机",
+    "price": 1580,
+    "originalPrice": 1999,
+    "rating": 4.8,
+    "reviewCount": 956,
+    "salesVolume": 2340,
+    "isPrime": true,
+    "isDeal": false,
+    "badge": "精选推荐",
+    "theme": [
+      "#3b2314",
+      "#e09f3e"
+    ],
+    "motif": "coffee",
+    "summary": "3 秒快速预热双加热块设计，PID 精准控温 92°C 黄金萃取，在家轻松制作绵密拿铁与美式。",
+    "highlights": [
+      "意大利 ULKA 15Bar 商用级水泵",
+      "PID 智能恒温 + 低压预浸泡",
+      "360° 干燥强力蒸汽棒",
+      "拉丝不锈钢紧凑机身，宽仅 15cm"
+    ],
+    "specs": {
+      "水箱容量": "1.4L 可拆卸",
+      "手柄规格": "58mm 商用不锈钢",
+      "功率": "1450W",
+      "尺寸": "150 × 310 × 305 mm"
+    },
+    "discountPercent": 21,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 1999
+      },
+      {
+        "date": "2026-09-22",
+        "price": 1959.02
+      },
+      {
+        "date": "2026-10-01",
+        "price": 1899.05
+      },
+      {
+        "date": "2026-10-15",
+        "price": 1979.01
+      },
+      {
+        "date": "2026-10-28",
+        "price": 1919.04
+      },
+      {
+        "date": "2026-11-05",
+        "price": 1839.08
+      },
+      {
+        "date": "2026-11-11",
+        "price": 1719.14
+      },
+      {
+        "date": "2026-11-20",
+        "price": 1879.06
+      },
+      {
+        "date": "2026-11-28",
+        "price": 1819.09
+      },
+      {
+        "date": "2026-12-06",
+        "price": 1580
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1005",
+    "sku": "CM-CMP-05",
+    "categoryId": "computers",
+    "brand": "AeroBook",
+    "title": "AeroBook Air 14 轻薄笔记本电脑 12核处理器 32GB 内存 1TB PCIe4.0 固态",
+    "shortTitle": "AeroBook Air 14 轻薄本",
+    "price": 5499,
+    "originalPrice": 6299,
+    "rating": 4.8,
+    "reviewCount": 642,
+    "salesVolume": 1750,
+    "isPrime": true,
+    "isDeal": true,
+    "badge": "爆款直降",
+    "theme": [
+      "#1e293b",
+      "#64748b"
+    ],
+    "motif": "laptop",
+    "summary": "仅重 1.19kg 镁铝合金机身，2.8K 120Hz OLED 护眼屏，75Wh 大电池满足全天移动开发办公。",
+    "highlights": [
+      "32GB LPDDR5X 高频内存 + 1TB SSD",
+      "14 英寸 2.8K 120Hz 100% P3 屏",
+      "双雷电 4 + HDMI 2.1 + 双 USB-A",
+      "18 小时本地视频续航"
+    ],
+    "specs": {
+      "内存/存储": "32GB / 1TB NVMe",
+      "屏幕": "14\" 2880×1800 120Hz",
+      "重量": "1.19kg",
+      "电池": "75Wh (100W GaN 充电器)"
+    },
+    "discountPercent": 13,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 6299
+      },
+      {
+        "date": "2026-09-22",
+        "price": 6173.02
+      },
+      {
+        "date": "2026-10-01",
+        "price": 5984.05
+      },
+      {
+        "date": "2026-10-15",
+        "price": 6236.01
+      },
+      {
+        "date": "2026-10-28",
+        "price": 6047.04
+      },
+      {
+        "date": "2026-11-05",
+        "price": 5795.08
+      },
+      {
+        "date": "2026-11-11",
+        "price": 5417.14
+      },
+      {
+        "date": "2026-11-20",
+        "price": 5921.06
+      },
+      {
+        "date": "2026-11-28",
+        "price": 5732.09
+      },
+      {
+        "date": "2026-12-06",
+        "price": 5499
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1006",
+    "sku": "CM-ELC-06",
+    "categoryId": "electronics",
+    "brand": "VoltPeak",
+    "title": "VoltPeak 140W 氮化镓 GaN 四口快充充电器 3C1A 支持 PD3.1 折叠插脚",
+    "shortTitle": "VoltPeak 140W GaN 快充",
+    "price": 229,
+    "originalPrice": 299,
+    "rating": 4.9,
+    "reviewCount": 4120,
+    "salesVolume": 12800,
+    "isPrime": true,
+    "isDeal": true,
+    "badge": "口碑TOP1",
+    "theme": [
+      "#131921",
+      "#f59e0b"
+    ],
+    "motif": "charger",
+    "summary": "单口最高 140W 输出，智能功率动态分配，附赠 1.5m 240W 编织 C-C 快充线。",
+    "highlights": [
+      "PD 3.1 140W 满血输出",
+      "3×USB-C + 1×USB-A 四设备同充",
+      "每秒 100 次实时温控监测",
+      "90° 折叠插脚，差旅便携"
+    ],
+    "specs": {
+      "总功率": "140W Max",
+      "协议": "PD3.1 / PPS / QC4+ / UFCS",
+      "重量": "265g",
+      "配件": "240W 1.5m 编织线"
+    },
+    "discountPercent": 23,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 299
+      },
+      {
+        "date": "2026-09-22",
+        "price": 293.02
+      },
+      {
+        "date": "2026-10-01",
+        "price": 284.05
+      },
+      {
+        "date": "2026-10-15",
+        "price": 296.01
+      },
+      {
+        "date": "2026-10-28",
+        "price": 287.04
+      },
+      {
+        "date": "2026-11-05",
+        "price": 275.08
+      },
+      {
+        "date": "2026-11-11",
+        "price": 257.14
+      },
+      {
+        "date": "2026-11-20",
+        "price": 281.06
+      },
+      {
+        "date": "2026-11-28",
+        "price": 272.09
+      },
+      {
+        "date": "2026-12-06",
+        "price": 229
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1007",
+    "sku": "CM-GAM-07",
+    "categoryId": "gaming",
+    "brand": "HyperApex",
+    "title": "HyperApex 27英寸 2K 240Hz Fast-IPS 电竞显示器 1ms GTG 防撕裂",
+    "shortTitle": "HyperApex 240Hz 电竞屏",
+    "price": 1799,
+    "originalPrice": 2199,
+    "rating": 4.7,
+    "reviewCount": 830,
+    "salesVolume": 3120,
+    "isPrime": true,
+    "isDeal": false,
+    "badge": "电竞优选",
+    "theme": [
+      "#1f1215",
+      "#ef4444"
+    ],
+    "motif": "gaming-monitor",
+    "summary": "原生 240Hz 疾速刷新率配合 Adaptive-Sync，暗部细节增强，FPS/MOBA 玩家高性价比之选。",
+    "highlights": [
+      "2560×1440 QHD 240Hz 高刷",
+      "1ms 灰阶响应，减少高速拖影",
+      "兼容 FreeSync 与 G-Sync",
+      "背部氛围灯效 + 摇杆 OSD"
+    ],
+    "specs": {
+      "刷新率": "240Hz",
+      "响应时间": "1ms GTG",
+      "面板": "Fast-IPS",
+      "接口": "2×HDMI 2.1 / 2×DP 1.4"
+    },
+    "discountPercent": 18,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 2199
+      },
+      {
+        "date": "2026-09-22",
+        "price": 2155.02
+      },
+      {
+        "date": "2026-10-01",
+        "price": 2089.05
+      },
+      {
+        "date": "2026-10-15",
+        "price": 2177.01
+      },
+      {
+        "date": "2026-10-28",
+        "price": 2111.04
+      },
+      {
+        "date": "2026-11-05",
+        "price": 2023.08
+      },
+      {
+        "date": "2026-11-11",
+        "price": 1891.14
+      },
+      {
+        "date": "2026-11-20",
+        "price": 2067.06
+      },
+      {
+        "date": "2026-11-28",
+        "price": 2001.09
+      },
+      {
+        "date": "2026-12-06",
+        "price": 1799
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1008",
+    "sku": "CM-HOM-08",
+    "categoryId": "home",
+    "brand": "HaloDesk",
+    "title": "HaloDesk 屏幕挂灯 Pro 无线旋钮调光 非对称光学 Ra97 高显色护眼",
+    "shortTitle": "HaloDesk 屏幕挂灯 Pro",
+    "price": 269,
+    "originalPrice": 349,
+    "rating": 4.8,
+    "reviewCount": 3290,
+    "salesVolume": 8740,
+    "isPrime": true,
+    "isDeal": true,
+    "badge": "办公必备",
+    "theme": [
+      "#262626",
+      "#fbbf24"
+    ],
+    "motif": "lamp",
+    "summary": "精密非对称前向投光，照亮桌面不反光屏幕；附带桌面 2.4G 金属无线控制器，无级调节色温亮度。",
+    "highlights": [
+      "Ra97 全光谱高显色 LED",
+      "非对称光学零屏幕反光",
+      "2700K–6500K 色温无级调节",
+      "适配直面/曲面显示器与超薄边框"
+    ],
+    "specs": {
+      "显色指数": "Ra ≥ 97",
+      "色温": "2700K - 6500K",
+      "供电": "USB-C 5V/2A",
+      "灯体长度": "460mm"
+    },
+    "discountPercent": 23,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 349
+      },
+      {
+        "date": "2026-09-22",
+        "price": 342.02
+      },
+      {
+        "date": "2026-10-01",
+        "price": 331.55
+      },
+      {
+        "date": "2026-10-15",
+        "price": 345.51
+      },
+      {
+        "date": "2026-10-28",
+        "price": 335.04
+      },
+      {
+        "date": "2026-11-05",
+        "price": 321.08
+      },
+      {
+        "date": "2026-11-11",
+        "price": 300.14
+      },
+      {
+        "date": "2026-11-20",
+        "price": 328.06
+      },
+      {
+        "date": "2026-11-28",
+        "price": 317.59
+      },
+      {
+        "date": "2026-12-06",
+        "price": 269
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1009",
+    "sku": "CM-BOK-09",
+    "categoryId": "books",
+    "brand": "TechPress",
+    "title": "《现代前端工程化与响应式引擎设计实战》精装典藏版（含完整架构图谱）",
+    "shortTitle": "前端引擎设计实战",
+    "price": 89,
+    "originalPrice": 128,
+    "rating": 4.9,
+    "reviewCount": 1540,
+    "salesVolume": 7620,
+    "isPrime": true,
+    "isDeal": false,
+    "badge": "年度好书",
+    "theme": [
+      "#064e3b",
+      "#10b981"
+    ],
+    "motif": "book",
+    "summary": "系统拆解 Proxy 响应式系统、CSS-in-JS 运行时编译、IoC 调度与装饰器元编程等核心工程模式。",
+    "highlights": [
+      "从零推导响应式依赖收集与 GC 策略",
+      "深度剖析 Stage 3 与旧版装饰器差异",
+      "附 40+ 工业级架构案例与性能调优清单",
+      "锁线精装平摊阅读，环保胶版纸"
+    ],
+    "specs": {
+      "页数": "542 页",
+      "装帧": "硬壳精装",
+      "出版年份": "2026 年",
+      "ISBN": "978-7-111-90412-6"
+    },
+    "discountPercent": 30,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 128
+      },
+      {
+        "date": "2026-09-22",
+        "price": 125.44
+      },
+      {
+        "date": "2026-10-01",
+        "price": 121.6
+      },
+      {
+        "date": "2026-10-15",
+        "price": 126.72
+      },
+      {
+        "date": "2026-10-28",
+        "price": 122.88
+      },
+      {
+        "date": "2026-11-05",
+        "price": 117.76
+      },
+      {
+        "date": "2026-11-11",
+        "price": 110.08
+      },
+      {
+        "date": "2026-11-20",
+        "price": 120.32
+      },
+      {
+        "date": "2026-11-28",
+        "price": 116.48
+      },
+      {
+        "date": "2026-12-06",
+        "price": 89
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1010",
+    "sku": "CM-BOK-10",
+    "categoryId": "books",
+    "brand": "DataCraft",
+    "title": "《D3.js 交互式数据可视化权威指南（第3版）》全彩印刷",
+    "shortTitle": "D3.js 可视化指南",
+    "price": 98,
+    "originalPrice": 139,
+    "rating": 4.8,
+    "reviewCount": 890,
+    "salesVolume": 4120,
+    "isPrime": true,
+    "isDeal": false,
+    "badge": "编辑推荐",
+    "theme": [
+      "#1e3a5f",
+      "#f97316"
+    ],
+    "motif": "book-viz",
+    "summary": "涵盖 D3 v7 比例尺、力导向图、地理投影、响应式 SVG 过渡动画与 Vue/React 协同最佳实践。",
+    "highlights": [
+      "基于 D3 v7 全新 ESM 模块重写",
+      "全彩图表印刷，代码案例即抄即用",
+      "实战仪表盘与大数据 Canvas 混合渲染"
+    ],
+    "specs": {
+      "页数": "468 页",
+      "装帧": "全彩平装",
+      "出版年份": "2026 年",
+      "ISBN": "978-7-115-82104-9"
+    },
+    "discountPercent": 29,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 139
+      },
+      {
+        "date": "2026-09-22",
+        "price": 136.22
+      },
+      {
+        "date": "2026-10-01",
+        "price": 132.05
+      },
+      {
+        "date": "2026-10-15",
+        "price": 137.61
+      },
+      {
+        "date": "2026-10-28",
+        "price": 133.44
+      },
+      {
+        "date": "2026-11-05",
+        "price": 127.88
+      },
+      {
+        "date": "2026-11-11",
+        "price": 119.54
+      },
+      {
+        "date": "2026-11-20",
+        "price": 130.66
+      },
+      {
+        "date": "2026-11-28",
+        "price": 126.49
+      },
+      {
+        "date": "2026-12-06",
+        "price": 98
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1011",
+    "sku": "CM-FSH-11",
+    "categoryId": "fashion",
+    "brand": "NordPack",
+    "title": "NordPack Urban 22L 防泼水通勤双肩背包 独立 16寸电脑仓 磁吸快开",
+    "shortTitle": "NordPack 22L 通勤背包",
+    "price": 459,
+    "originalPrice": 599,
+    "rating": 4.7,
+    "reviewCount": 1280,
+    "salesVolume": 3960,
+    "isPrime": true,
+    "isDeal": true,
+    "badge": "人气单品",
+    "theme": [
+      "#292524",
+      "#d97706"
+    ],
+    "motif": "backpack",
+    "summary": "CORDURA 弹道尼龙防泼水面料，科学分区收纳电源、水杯与 16 英寸笔记本，背部立体透气减压。",
+    "highlights": [
+      "1000D 防泼水耐磨面料 + YKK 防水拉链",
+      "悬空防震 16 英寸笔记本独立隔层",
+      "背部行李箱拉杆固定带",
+      "180° 大开口取物便捷"
+    ],
+    "specs": {
+      "容量": "22L",
+      "重量": "980g",
+      "尺寸": "46 × 31 × 16 cm",
+      "颜色": "炭黑 / 深岩灰"
+    },
+    "discountPercent": 23,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 599
+      },
+      {
+        "date": "2026-09-22",
+        "price": 587.02
+      },
+      {
+        "date": "2026-10-01",
+        "price": 569.05
+      },
+      {
+        "date": "2026-10-15",
+        "price": 593.01
+      },
+      {
+        "date": "2026-10-28",
+        "price": 575.04
+      },
+      {
+        "date": "2026-11-05",
+        "price": 551.08
+      },
+      {
+        "date": "2026-11-11",
+        "price": 515.14
+      },
+      {
+        "date": "2026-11-20",
+        "price": 563.06
+      },
+      {
+        "date": "2026-11-28",
+        "price": 545.09
+      },
+      {
+        "date": "2026-12-06",
+        "price": 459
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1012",
+    "sku": "CM-SPT-12",
+    "categoryId": "sports",
+    "brand": "PulseRun",
+    "title": "PulseRun G3 双频 GPS 智能运动手表 蓝宝石镜面 14天续航 血氧心率",
+    "shortTitle": "PulseRun G3 运动手表",
+    "price": 1099,
+    "originalPrice": 1399,
+    "rating": 4.6,
+    "reviewCount": 745,
+    "salesVolume": 2680,
+    "isPrime": true,
+    "isDeal": false,
+    "badge": "户外精选",
+    "theme": [
+      "#0c4a6e",
+      "#22d3ee"
+    ],
+    "motif": "watch",
+    "summary": "五星双频精准定位轨迹，支持 120+ 运动模式与 5ATM 游泳防水，全天候监测心率与睡眠恢复。",
+    "highlights": [
+      "L1+L5 双频多星 GPS 轨迹记录",
+      "1.43\" AMOLED 蓝宝石玻璃表镜",
+      "典型场景 14 天超长续航",
+      "钛合金表圈，氟橡胶透气表带"
+    ],
+    "specs": {
+      "防水等级": "5ATM (50米)",
+      "续航": "14 天（GPS 连续 38 小时）",
+      "表盘": "46mm",
+      "重量": "49g"
+    },
+    "discountPercent": 21,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 1399
+      },
+      {
+        "date": "2026-09-22",
+        "price": 1371.02
+      },
+      {
+        "date": "2026-10-01",
+        "price": 1329.05
+      },
+      {
+        "date": "2026-10-15",
+        "price": 1385.01
+      },
+      {
+        "date": "2026-10-28",
+        "price": 1343.04
+      },
+      {
+        "date": "2026-11-05",
+        "price": 1287.08
+      },
+      {
+        "date": "2026-11-11",
+        "price": 1203.14
+      },
+      {
+        "date": "2026-11-20",
+        "price": 1315.06
+      },
+      {
+        "date": "2026-11-28",
+        "price": 1273.09
+      },
+      {
+        "date": "2026-12-06",
+        "price": 1099
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1013",
+    "sku": "CM-AUD-13",
+    "categoryId": "audio",
+    "brand": "SonicArc",
+    "title": "SonicArc StudioMic USB/XLR 动圈播客麦克风 桌面监听降噪",
+    "shortTitle": "StudioMic 动圈麦克风",
+    "price": 499,
+    "originalPrice": 649,
+    "rating": 4.8,
+    "reviewCount": 612,
+    "salesVolume": 2150,
+    "isPrime": true,
+    "isDeal": false,
+    "badge": "创作者选",
+    "theme": [
+      "#3b0764",
+      "#c084fc"
+    ],
+    "motif": "mic",
+    "summary": "心形指向有效抑制环境键盘声与回音，支持 USB-C 即插即用与专业声卡 XLR 双输出。",
+    "highlights": [
+      "心形指向动圈拾音，人声浑厚清晰",
+      "USB-C / XLR 双接口灵活扩展",
+      "机身触控一键静音 + 零延迟耳返",
+      "标配全金属防震桌面支架"
+    ],
+    "specs": {
+      "采样率": "24bit / 96kHz",
+      "频响范围": "50Hz - 16kHz",
+      "接口": "USB-C / 3针 XLR / 3.5mm",
+      "重量": "560g"
+    },
+    "discountPercent": 23,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 649
+      },
+      {
+        "date": "2026-09-22",
+        "price": 636.02
+      },
+      {
+        "date": "2026-10-01",
+        "price": 616.55
+      },
+      {
+        "date": "2026-10-15",
+        "price": 642.51
+      },
+      {
+        "date": "2026-10-28",
+        "price": 623.04
+      },
+      {
+        "date": "2026-11-05",
+        "price": 597.08
+      },
+      {
+        "date": "2026-11-11",
+        "price": 558.14
+      },
+      {
+        "date": "2026-11-20",
+        "price": 610.06
+      },
+      {
+        "date": "2026-11-28",
+        "price": 590.59
+      },
+      {
+        "date": "2026-12-06",
+        "price": 499
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1014",
+    "sku": "CM-CMP-14",
+    "categoryId": "computers",
+    "brand": "DockMatrix",
+    "title": "DockMatrix 12合1 雷电4 扩展坞 双4K60Hz 2.5G网口 SD4.0 读卡器",
+    "shortTitle": "12合1 雷电4 扩展坞",
+    "price": 789,
+    "originalPrice": 999,
+    "rating": 4.7,
+    "reviewCount": 518,
+    "salesVolume": 1840,
+    "isPrime": true,
+    "isDeal": true,
+    "badge": "效率神器",
+    "theme": [
+      "#1e293b",
+      "#94a3b8"
+    ],
+    "motif": "dock",
+    "summary": "40Gbps 满速传输，支持双路 4K@60Hz 或单路 8K 扩展，鳍片式铝合金高效散热。",
+    "highlights": [
+      "96W 上行主机供电",
+      "2.5Gbps 高速有线网口",
+      "UHS-II SD/TF 4.0 312MB/s 读卡",
+      "兼容 MacBook M系列 / Windows 雷电本"
+    ],
+    "specs": {
+      "接口数": "12 合 1",
+      "带宽": "40Gbps",
+      "电源": "135W DC 适配器",
+      "材质": "CNC 阳极氧化铝"
+    },
+    "discountPercent": 21,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 999
+      },
+      {
+        "date": "2026-09-22",
+        "price": 979.02
+      },
+      {
+        "date": "2026-10-01",
+        "price": 949.05
+      },
+      {
+        "date": "2026-10-15",
+        "price": 989.01
+      },
+      {
+        "date": "2026-10-28",
+        "price": 959.04
+      },
+      {
+        "date": "2026-11-05",
+        "price": 919.08
+      },
+      {
+        "date": "2026-11-11",
+        "price": 859.14
+      },
+      {
+        "date": "2026-11-20",
+        "price": 939.06
+      },
+      {
+        "date": "2026-11-28",
+        "price": 909.09
+      },
+      {
+        "date": "2026-12-06",
+        "price": 789
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1015",
+    "sku": "CM-GAM-15",
+    "categoryId": "gaming",
+    "brand": "HyperApex",
+    "title": "HyperApex Nova Pro 无线多平台游戏手柄 霍尔摇杆 1000Hz 回报率 含充电底座",
+    "shortTitle": "Nova Pro 霍尔手柄",
+    "price": 349,
+    "originalPrice": 429,
+    "rating": 4.8,
+    "reviewCount": 2150,
+    "salesVolume": 7190,
+    "isPrime": true,
+    "isDeal": true,
+    "badge": "玩家力荐",
+    "theme": [
+      "#18181b",
+      "#f43f5e"
+    ],
+    "motif": "gamepad",
+    "summary": "双霍尔电磁摇杆与两段式微动扳机，告别漂移；拿起自动唤醒，放回磁吸底座自动充电。",
+    "highlights": [
+      "定制霍尔摇杆 500 万次寿命零漂移",
+      "有线/2.4G 双 1000Hz 超低延迟",
+      "4 颗可编程金属背键",
+      "兼容 PC / Switch / Steam Deck / 手机"
+    ],
+    "specs": {
+      "连接": "2.4G / 蓝牙 / USB-C",
+      "电池": "1200mAh（含 RGB 充电座）",
+      "震动": "非对称转子 + 扳机马达",
+      "重量": "245g"
+    },
+    "discountPercent": 19,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 429
+      },
+      {
+        "date": "2026-09-22",
+        "price": 420.42
+      },
+      {
+        "date": "2026-10-01",
+        "price": 407.55
+      },
+      {
+        "date": "2026-10-15",
+        "price": 424.71
+      },
+      {
+        "date": "2026-10-28",
+        "price": 411.84
+      },
+      {
+        "date": "2026-11-05",
+        "price": 394.68
+      },
+      {
+        "date": "2026-11-11",
+        "price": 368.94
+      },
+      {
+        "date": "2026-11-20",
+        "price": 403.26
+      },
+      {
+        "date": "2026-11-28",
+        "price": 390.39
+      },
+      {
+        "date": "2026-12-06",
+        "price": 349
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1016",
+    "sku": "CM-HOM-16",
+    "categoryId": "home",
+    "brand": "PureAir",
+    "title": "PureAir S400 智能空气净化器 HEPA13 除甲醛除过敏原 28dB 静音睡眠",
+    "shortTitle": "PureAir S400 净化器",
+    "price": 899,
+    "originalPrice": 1199,
+    "rating": 4.6,
+    "reviewCount": 1090,
+    "salesVolume": 3050,
+    "isPrime": false,
+    "isDeal": false,
+    "badge": "健康家居",
+    "theme": [
+      "#ecfeff",
+      "#0e7490"
+    ],
+    "motif": "purifier",
+    "summary": "颗粒物 CADR 450m³/h，适用 54㎡ 空间，激光 PM2.5 实时数显与自动风速巡航。",
+    "highlights": [
+      "H13 医疗级 HEPA + 改性活性炭滤网",
+      "99.97% 滤除 0.3μm 微粒与花粉",
+      "睡眠模式低至 28dB 不扰眠",
+      "滤网寿命长达 12 个月"
+    ],
+    "specs": {
+      "适用面积": "32 - 54 m²",
+      "CADR": "450 m³/h",
+      "噪音": "28 - 58 dB(A)",
+      "功率": "38W"
+    },
+    "discountPercent": 25,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 1199
+      },
+      {
+        "date": "2026-09-22",
+        "price": 1175.02
+      },
+      {
+        "date": "2026-10-01",
+        "price": 1139.05
+      },
+      {
+        "date": "2026-10-15",
+        "price": 1187.01
+      },
+      {
+        "date": "2026-10-28",
+        "price": 1151.04
+      },
+      {
+        "date": "2026-11-05",
+        "price": 1103.08
+      },
+      {
+        "date": "2026-11-11",
+        "price": 1031.14
+      },
+      {
+        "date": "2026-11-20",
+        "price": 1127.06
+      },
+      {
+        "date": "2026-11-28",
+        "price": 1091.09
+      },
+      {
+        "date": "2026-12-06",
+        "price": 899
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1017",
+    "sku": "CM-FSH-17",
+    "categoryId": "fashion",
+    "brand": "StrideLab",
+    "title": "StrideLab CloudLite 2 轻量缓震通勤跑鞋 透气飞织 止滑橡胶大底",
+    "shortTitle": "CloudLite 2 缓震跑鞋",
+    "price": 389,
+    "originalPrice": 529,
+    "rating": 4.5,
+    "reviewCount": 1640,
+    "salesVolume": 4820,
+    "isPrime": true,
+    "isDeal": false,
+    "badge": "轻盈舒适",
+    "theme": [
+      "#1e1b4b",
+      "#818cf8"
+    ],
+    "motif": "shoe",
+    "summary": "超临界发泡中底回弹率高达 76%，单只仅重 215g，适合日常慢跑与城市暴走。",
+    "highlights": [
+      "单只 42 码仅重 215g",
+      "双密度超临界氮气发泡中底",
+      "3D 工程网眼鞋面高透气",
+      "耐磨防滑全掌橡胶纹路"
+    ],
+    "specs": {
+      "鞋重": "215g (US9)",
+      "坡差": "8mm",
+      "尺码范围": "36 - 45",
+      "适用场景": "慢跑 / 通勤 / 健身"
+    },
+    "discountPercent": 26,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 529
+      },
+      {
+        "date": "2026-09-22",
+        "price": 518.42
+      },
+      {
+        "date": "2026-10-01",
+        "price": 502.55
+      },
+      {
+        "date": "2026-10-15",
+        "price": 523.71
+      },
+      {
+        "date": "2026-10-28",
+        "price": 507.84
+      },
+      {
+        "date": "2026-11-05",
+        "price": 486.68
+      },
+      {
+        "date": "2026-11-11",
+        "price": 454.94
+      },
+      {
+        "date": "2026-11-20",
+        "price": 497.26
+      },
+      {
+        "date": "2026-11-28",
+        "price": 481.39
+      },
+      {
+        "date": "2026-12-06",
+        "price": 389
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  },
+  {
+    "id": "prod-1018",
+    "sku": "CM-SPT-18",
+    "categoryId": "sports",
+    "brand": "TrailCamp",
+    "title": "TrailCamp 超轻折叠月亮椅 7075 航空铝支架 承重150kg 便携露营椅",
+    "shortTitle": "超轻折叠露营椅",
+    "price": 169,
+    "originalPrice": 239,
+    "rating": 4.7,
+    "reviewCount": 2010,
+    "salesVolume": 5930,
+    "isPrime": true,
+    "isDeal": true,
+    "badge": "露营热卖",
+    "theme": [
+      "#14532d",
+      "#84cc16"
+    ],
+    "motif": "chair",
+    "summary": "仅重 920g，30 秒快速拼装，900D 牛津布包裹感极佳，附侧边水杯袋与收纳包。",
+    "highlights": [
+      "7075 航空铝合金防锈骨架",
+      "静压承重高达 150kg",
+      "收纳后仅水瓶大小 (36×12cm)",
+      "两侧透气网布久坐不闷"
+    ],
+    "specs": {
+      "重量": "920g",
+      "承重": "150kg",
+      "展开尺寸": "56 × 52 × 67 cm",
+      "面料": "900D 抗撕裂牛津布"
+    },
+    "discountPercent": 29,
+    "priceHistory": [
+      {
+        "date": "2026-09-10",
+        "price": 239
+      },
+      {
+        "date": "2026-09-22",
+        "price": 234.22
+      },
+      {
+        "date": "2026-10-01",
+        "price": 227.05
+      },
+      {
+        "date": "2026-10-15",
+        "price": 236.61
+      },
+      {
+        "date": "2026-10-28",
+        "price": 229.44
+      },
+      {
+        "date": "2026-11-05",
+        "price": 219.88
+      },
+      {
+        "date": "2026-11-11",
+        "price": 205.54
+      },
+      {
+        "date": "2026-11-20",
+        "price": 224.66
+      },
+      {
+        "date": "2026-11-28",
+        "price": 217.49
+      },
+      {
+        "date": "2026-12-06",
+        "price": 169
+      }
+    ],
+    "createdAt": "2026-09-01T08:00:00.000Z"
+  }
+]

@@ -1,6 +1,22 @@
 import { createFieldDef } from './CompAttribute'
 import type { DefinedField, ValueFactory, ConstructorOf } from './CompAttribute'
 
+function wrapField<T>(
+    ctor: unknown,
+    defaultValidator: (value: unknown) => boolean,
+    defaultVal?: T | ValueFactory<T>,
+    required: boolean = false,
+    validator?: (value: unknown) => boolean,
+    formatter?: (value: T) => T,
+): DefinedField<T> {
+    return createFieldDef(ctor as ConstructorOf<T>, {
+        defaultVal,
+        required,
+        validator: validator ?? defaultValidator,
+        formatter,
+    });
+}
+
 /// 字符串类型包装器
 export function dfString(
     defaultVal?: string | ValueFactory<string>,
@@ -8,12 +24,7 @@ export function dfString(
     validator?: (value: unknown) => boolean,
     formatter?: (value: string) => string,
 ): DefinedField<string> {
-    return createFieldDef(String as unknown as ConstructorOf<string>, {
-        defaultVal,
-        required,
-        validator: validator ?? ((v) => typeof v === 'string'),
-        formatter,
-    });
+    return wrapField(String, (v) => typeof v === 'string', defaultVal, required, validator, formatter);
 }
 
 /// 数字类型包装器
@@ -23,12 +34,14 @@ export function dfNumber(
     validator?: (value: unknown) => boolean,
     formatter?: (value: number) => number,
 ): DefinedField<number> {
-    return createFieldDef(Number as unknown as ConstructorOf<number>, {
+    return wrapField(
+        Number,
+        (v) => typeof v === 'number' && !Number.isNaN(v),
         defaultVal,
         required,
-        validator: validator ?? ((v) => typeof v === 'number' && !Number.isNaN(v)),
+        validator,
         formatter,
-    });
+    );
 }
 
 /// 布尔类型包装器
@@ -38,12 +51,7 @@ export function dfBoolean(
     validator?: (value: unknown) => boolean,
     formatter?: (value: boolean) => boolean,
 ): DefinedField<boolean> {
-    return createFieldDef(Boolean as unknown as ConstructorOf<boolean>, {
-        defaultVal,
-        required,
-        validator: validator ?? ((v) => typeof v === 'boolean'),
-        formatter,
-    });
+    return wrapField(Boolean, (v) => typeof v === 'boolean', defaultVal, required, validator, formatter);
 }
 
 /// 对象类型包装器
@@ -53,12 +61,14 @@ export function dfObject<T extends Record<string, any>>(
     validator?: (value: unknown) => boolean,
     formatter?: (value: T) => T,
 ): DefinedField<T> {
-    return createFieldDef(Object as unknown as ConstructorOf<T>, {
+    return wrapField(
+        Object,
+        (v) => typeof v === 'object' && v !== null && !Array.isArray(v),
         defaultVal,
         required,
-        validator: validator ?? ((v) => typeof v === 'object' && v !== null && !Array.isArray(v)),
+        validator,
         formatter,
-    });
+    );
 }
 
 /// 函数类型包装器
@@ -68,12 +78,7 @@ export function dfFunction<T extends (...args: any[]) => any>(
     validator?: (value: unknown) => boolean,
     formatter?: (value: T) => T,
 ): DefinedField<T> {
-    return createFieldDef(Function as unknown as ConstructorOf<T>, {
-        defaultVal,
-        required,
-        validator: validator ?? ((v) => typeof v === 'function'),
-        formatter,
-    });
+    return wrapField(Function, (v) => typeof v === 'function', defaultVal, required, validator, formatter);
 }
 
 /// 数组类型包装器
@@ -83,12 +88,7 @@ export function dfArray<T>(
     validator?: (value: unknown) => boolean,
     formatter?: (value: T[]) => T[],
 ): DefinedField<T[]> {
-    return createFieldDef(Array as unknown as ConstructorOf<T[]>, {
-        defaultVal,
-        required,
-        validator: validator ?? ((v) => Array.isArray(v)),
-        formatter,
-    });
+    return wrapField(Array, (v) => Array.isArray(v), defaultVal, required, validator, formatter);
 }
 
 /// Map类型包装器
@@ -98,10 +98,5 @@ export function dfMap<K = any, V = any>(
     validator?: (value: unknown) => boolean,
     formatter?: (value: Map<K, V>) => Map<K, V>,
 ): DefinedField<Map<K, V>> {
-    return createFieldDef(Map as unknown as ConstructorOf<Map<K, V>>, {
-        defaultVal,
-        required,
-        validator: validator ?? ((v) => v instanceof Map),
-        formatter,
-    });
+    return wrapField(Map, (v) => v instanceof Map, defaultVal, required, validator, formatter);
 }

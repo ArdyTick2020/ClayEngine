@@ -1,8 +1,23 @@
 type EffectFn = () => void;
 
+function hasInternalSlots(val: object): boolean {
+    return (
+        val instanceof Map ||
+        val instanceof Set ||
+        val instanceof Date ||
+        val instanceof RegExp ||
+        val instanceof WeakMap ||
+        val instanceof WeakSet
+    );
+}
+
+const COLLECTION_MUTATORS = new Set<PropertyKey>(['set', 'add', 'delete', 'clear']);
+
 export class ResponsiveProxy {
     private proxyMap: WeakMap<object, object> = new WeakMap();
+    private proxies: WeakSet<object> = new WeakSet();
     private targetMap: WeakMap<object, Map<PropertyKey, Set<EffectFn>>> = new WeakMap();
+    private effectStack: EffectFn[] = [];
     private activeEffect: EffectFn | null = null;
 
     constructor() { }
@@ -14,14 +29,30 @@ export class ResponsiveProxy {
      */
     public proxy<T extends object>(target: T): T {
         if (!this.isObject(target)) return target;
+        if (this.proxies.has(target)) return target;
         if (this.proxyMap.has(target)) {
             return this.proxyMap.get(target) as T;
         }
 
+        const isBuiltIn = hasInternalSlots(target);
+        const isCollection = target instanceof Map || target instanceof Set;
+
         const proxy = new Proxy(target, {
             get: (obj, key, receiver) => {
                 this.track(obj, key);
-                const res = Reflect.get(obj, key, receiver);
+                const res = Reflect.get(obj, key, isBuiltIn ? obj : receiver);
+
+                if (isBuiltIn && typeof res === 'function') {
+                    if (isCollection && COLLECTION_MUTATORS.has(key)) {
+                        return (...args: unknown[]) => {
+                            const out = (res as (...a: unknown[]) => unknown).apply(obj, args);
+                            this.trigger(obj, key);
+                            this.trigger(obj, 'size');
+                            return out === obj ? proxy : out;
+                        };
+                    }
+                    return (res as (...a: unknown[]) => unknown).bind(obj);
+                }
 
                 if (this.isRef(res)) {
                     return res.value;
@@ -37,14 +68,14 @@ export class ResponsiveProxy {
                 const oldValue = (obj as any)[key];
 
                 if (this.isRef(oldValue) && !this.isRef(value)) {
-                    if (oldValue.value !== value) {
+                    if (!Object.is(oldValue.value, value)) {
                         oldValue.value = value;
                     }
                     return true;
                 }
 
-                const result = Reflect.set(obj, key, value, receiver);
-                if (oldValue !== value) {
+                const result = Reflect.set(obj, key, value, isBuiltIn ? obj : receiver);
+                if (!Object.is(oldValue, value)) {
                     this.trigger(obj, key);
                 }
                 return result;
@@ -62,17 +93,23 @@ export class ResponsiveProxy {
         });
 
         this.proxyMap.set(target, proxy);
+        this.proxies.add(proxy);
         return proxy;
     }
 
     /**
-     * 创建响应式副作用函数
+     * 创建响应式副作用函数（支持嵌套调用与异常恢复）
      * @param fn 副作用函数
      */
     public effect(fn: EffectFn): void {
+        this.effectStack.push(fn);
         this.activeEffect = fn;
-        fn();
-        this.activeEffect = null;
+        try {
+            fn();
+        } finally {
+            this.effectStack.pop();
+            this.activeEffect = this.effectStack[this.effectStack.length - 1] ?? null;
+        }
     }
 
     /**
@@ -109,7 +146,11 @@ export class ResponsiveProxy {
 
         const dep = depsMap.get(key);
         if (dep) {
-            dep.forEach((fn) => fn());
+            for (const fn of new Set(dep)) {
+                if (fn !== this.activeEffect) {
+                    fn();
+                }
+            }
         }
     }
 

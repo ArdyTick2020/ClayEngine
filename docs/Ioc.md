@@ -7,7 +7,7 @@ const a = new TelCharacter({ id: 1 })
 const b = new TelCharacter({ id: 2 })
 
 // 构造时自动完成：共享互斥锁写入 Global、角色写入 Global 注册表（key: tel_characters）
-// 同一 window 下，任意模块 new 出来的角色都能被其他 Ioc 实例看到
+// 同一宿主（浏览器 window，无 window 时降级 globalThis）下，任意模块 new 出来的角色都能被其他 Ioc 实例看到
 ```
 
 ----
@@ -115,15 +115,16 @@ console.log(pkt2.payload) // { senderId, receiverId, data, timestamp }
 
 ----
 
-6. 角色级临界区加锁
+6. 角色级临界区加锁（注意默认共享锁的死锁边界）
 
 ```ts
 import { TelCharacter, ioc } from '../Public/ioc'
+import { _Mutex } from '../Public/mutex'
 
 const a = new TelCharacter({ id: 1 })
 
 await ioc.lockRun(a, async () => {
-    // 同一角色上的 lockRun 串行执行，不同角色互不阻塞
+    // 同一角色上的 lockRun 会串行执行
     await doSomething()
 })
 
@@ -131,6 +132,15 @@ await ioc.lockRun(a, async () => {
 await a.mutex!.runExclusive(a.id, () => {
     // ...
 })
+
+// 注意：不传 mutex 时，所有 TelCharacter 默认共享同一个 Global 互斥锁（key: tel_shared_mutex）。
+// 因此默认配置下不同角色之间也会竞争同一把锁！
+// 严禁在 lockRun(charA, ...) 回调内部再调用 ioc.send / channel.publish 投递给同锁的 charB，
+// 否则 receive() 获取同一把共享锁时会发生自旋死锁。
+// 若业务需要跨角色并发或嵌套调用，请为各角色传入独立的 _Mutex 实例：
+const macroTick = () => new Promise<void>((r) => setTimeout(r, 0))
+const catalog = new TelCharacter({ id: 1, mutex: new _Mutex(4, macroTick) })
+const cart = new TelCharacter({ id: 2, mutex: new _Mutex(4, macroTick) })
 ```
 
 ----

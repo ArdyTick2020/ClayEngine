@@ -130,4 +130,6 @@ mutex.acquire(-1)   // RangeError
 // 2) 默认 yieldTick 是微任务自旋；纯 Node 场景够用，浏览器长任务建议传 setTimeout 版
 // 3) 未 release 的 acquire 会让其他 id 一直等待，务必放进 try/finally
 // 4) lock 是内部状态，可读不可直接改
+// 5) 构造参数 participantCount 若为非正数或 NaN，会自动归一化为安全整数；
+//    等待期间若 yieldTick 抛错或 reject，内部会自动清理 choosing / tickets 槽位防止死锁
 ```

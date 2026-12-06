@@ -1,0 +1,265 @@
+[
+  {
+    "id": "ORD-20261012-8801",
+    "userId": "user-alice",
+    "status": "DELIVERED",
+    "paymentMethod": "SIMULATED_CARD",
+    "deliveryMethod": "STANDARD",
+    "shippingFee": 0,
+    "subtotal": 2199,
+    "discount": 100,
+    "totalAmount": 2099,
+    "note": "工作日白天派送",
+    "addressSnapshot": {
+      "id": "addr-1",
+      "userId": "user-alice",
+      "recipient": "林清浅",
+      "phone": "13800138001",
+      "province": "上海市",
+      "city": "浦东新区",
+      "detail": "张江高科技园区科苑路 88 号 B座 1204室",
+      "postalCode": "201203",
+      "tag": "公司",
+      "isDefault": true
+    },
+    "items": [
+      {
+        "productId": "prod-1003",
+        "title": "LuminaView 27寸 4K 显示器",
+        "categoryId": "electronics",
+        "unitPrice": 2199,
+        "quantity": 1,
+        "subtotal": 2199,
+        "motif": "monitor",
+        "theme": [
+          "#0f172a",
+          "#00a8e1"
+        ]
+      }
+    ],
+    "timeline": [
+      {
+        "status": "PENDING_PAYMENT",
+        "time": "2026-10-12T09:10:00.000Z",
+        "label": "订单已提交"
+      },
+      {
+        "status": "PAID",
+        "time": "2026-10-12T09:11:30.000Z",
+        "label": "模拟支付成功"
+      },
+      {
+        "status": "SHIPPED",
+        "time": "2026-10-12T16:40:00.000Z",
+        "label": "广州黄埔仓已发出（模拟单号 CM9910283）"
+      },
+      {
+        "status": "DELIVERED",
+        "time": "2026-10-14T11:22:00.000Z",
+        "label": "本人已签收"
+      }
+    ],
+    "createdAt": "2026-10-12T09:10:00.000Z",
+    "updatedAt": "2026-10-14T11:22:00.000Z"
+  },
+  {
+    "id": "ORD-20261104-6429",
+    "userId": "user-alice",
+    "status": "DELIVERED",
+    "paymentMethod": "SIMULATED_ALIPAY",
+    "deliveryMethod": "STANDARD",
+    "shippingFee": 0,
+    "subtotal": 1580,
+    "discount": 0,
+    "totalAmount": 1580,
+    "note": "",
+    "addressSnapshot": {
+      "id": "addr-2",
+      "userId": "user-alice",
+      "recipient": "林清浅",
+      "phone": "13800138001",
+      "province": "上海市",
+      "city": "徐汇区",
+      "detail": "肇嘉浜路 500 号云景公寓 6栋 802室",
+      "postalCode": "200031",
+      "tag": "家",
+      "isDefault": false
+    },
+    "items": [
+      {
+        "productId": "prod-1004",
+        "title": "CremaLab 意式咖啡机",
+        "categoryId": "home",
+        "unitPrice": 1580,
+        "quantity": 1,
+        "subtotal": 1580,
+        "motif": "coffee",
+        "theme": [
+          "#3b2314",
+          "#e09f3e"
+        ]
+      }
+    ],
+    "timeline": [
+      {
+        "status": "PENDING_PAYMENT",
+        "time": "2026-11-04T20:15:00.000Z",
+        "label": "订单已提交"
+      },
+      {
+        "status": "PAID",
+        "time": "2026-11-04T20:16:00.000Z",
+        "label": "模拟支付成功"
+      },
+      {
+        "status": "SHIPPED",
+        "time": "2026-11-05T10:00:00.000Z",
+        "label": "上海嘉定仓已发出（模拟单号 CM9948210）"
+      },
+      {
+        "status": "DELIVERED",
+        "time": "2026-11-06T15:05:00.000Z",
+        "label": "已投递至前台"
+      }
+    ],
+    "createdAt": "2026-11-04T20:15:00.000Z",
+    "updatedAt": "2026-11-06T15:05:00.000Z"
+  },
+  {
+    "id": "ORD-20261124-3190",
+    "userId": "user-alice",
+    "status": "SHIPPED",
+    "paymentMethod": "SIMULATED_WALLET",
+    "deliveryMethod": "EXPRESS",
+    "shippingFee": 18,
+    "subtotal": 1486,
+    "discount": 0,
+    "totalAmount": 1504,
+    "note": "请轻拿轻放",
+    "addressSnapshot": {
+      "id": "addr-1",
+      "userId": "user-alice",
+      "recipient": "林清浅",
+      "phone": "13800138001",
+      "province": "上海市",
+      "city": "浦东新区",
+      "detail": "张江高科技园区科苑路 88 号 B座 1204室",
+      "postalCode": "201203",
+      "tag": "公司",
+      "isDefault": true
+    },
+    "items": [
+      {
+        "productId": "prod-1001",
+        "title": "QuietPro X5 降噪耳机",
+        "categoryId": "audio",
+        "unitPrice": 1299,
+        "quantity": 1,
+        "subtotal": 1299,
+        "motif": "headphones",
+        "theme": [
+          "#1a2433",
+          "#ff9900"
+        ]
+      },
+      {
+        "productId": "prod-1009",
+        "title": "前端引擎设计实战",
+        "categoryId": "books",
+        "unitPrice": 89,
+        "quantity": 1,
+        "subtotal": 89,
+        "motif": "book",
+        "theme": [
+          "#064e3b",
+          "#10b981"
+        ]
+      },
+      {
+        "productId": "prod-1010",
+        "title": "D3.js 可视化指南",
+        "categoryId": "books",
+        "unitPrice": 98,
+        "quantity": 1,
+        "subtotal": 98,
+        "motif": "book-viz",
+        "theme": [
+          "#1e3a5f",
+          "#f97316"
+        ]
+      }
+    ],
+    "timeline": [
+      {
+        "status": "PENDING_PAYMENT",
+        "time": "2026-11-24T13:00:00.000Z",
+        "label": "订单已提交"
+      },
+      {
+        "status": "PAID",
+        "time": "2026-11-24T13:01:12.000Z",
+        "label": "模拟支付成功"
+      },
+      {
+        "status": "SHIPPED",
+        "time": "2026-11-25T08:30:00.000Z",
+        "label": "上海嘉定仓已发出（模拟单号 CM9977145）"
+      }
+    ],
+    "createdAt": "2026-11-24T13:00:00.000Z",
+    "updatedAt": "2026-11-25T08:30:00.000Z"
+  },
+  {
+    "id": "ORD-20261202-1107",
+    "userId": "user-alice",
+    "status": "PAID",
+    "paymentMethod": "SIMULATED_CARD",
+    "deliveryMethod": "STANDARD",
+    "shippingFee": 0,
+    "subtotal": 459,
+    "discount": 0,
+    "totalAmount": 459,
+    "note": "",
+    "addressSnapshot": {
+      "id": "addr-2",
+      "userId": "user-alice",
+      "recipient": "林清浅",
+      "phone": "13800138001",
+      "province": "上海市",
+      "city": "徐汇区",
+      "detail": "肇嘉浜路 500 号云景公寓 6栋 802室",
+      "postalCode": "200031",
+      "tag": "家",
+      "isDefault": false
+    },
+    "items": [
+      {
+        "productId": "prod-1011",
+        "title": "NordPack 22L 通勤背包",
+        "categoryId": "fashion",
+        "unitPrice": 459,
+        "quantity": 1,
+        "subtotal": 459,
+        "motif": "backpack",
+        "theme": [
+          "#292524",
+          "#d97706"
+        ]
+      }
+    ],
+    "timeline": [
+      {
+        "status": "PENDING_PAYMENT",
+        "time": "2026-12-02T18:42:00.000Z",
+        "label": "订单已提交"
+      },
+      {
+        "status": "PAID",
+        "time": "2026-12-02T18:42:55.000Z",
+        "label": "模拟支付成功，仓库配货中"
+      }
+    ],
+    "createdAt": "2026-12-02T18:42:00.000Z",
+    "updatedAt": "2026-12-02T18:42:55.000Z"
+  }
+]
