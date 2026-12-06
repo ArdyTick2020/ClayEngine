@@ -89,7 +89,14 @@ const DEFAULT_THRESHOLDS: Required<PerformThresholds> = {
     clsMax: 0.1,
 };
 
-const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+const nextFrame = () =>
+    new Promise<void>((r) => {
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => r());
+        } else {
+            setTimeout(() => r(), 0);
+        }
+    });
 
 type PerfObserverInit = PerformanceObserverInit & {
     durationThreshold?: number;
@@ -125,6 +132,9 @@ class Perform {
     }
 
     private mount(el: HTMLElement): this {
+        if (!el || typeof el !== 'object') {
+            throw new TypeError('perform_execute 需要有效的 HTMLElement');
+        }
         this.unmount();
         this.target = el;
         this.mountAt = performance.now();
@@ -153,7 +163,7 @@ class Perform {
         metric: PerformReport['metric'],
         entry?: PerformanceEntry
     ): void {
-        if (val <= limit) return;
+        if (!Number.isFinite(limit) || !Number.isFinite(val) || val <= limit) return;
         this.status = overStatus;
         const rep: PerformReport = {
             status: overStatus,
@@ -225,7 +235,7 @@ class Perform {
         this.bindPerf(
             'event',
             (e) => {
-                if (e.target instanceof Node && !el.contains(e.target)) return;
+                if (typeof Node !== 'undefined' && e.target instanceof Node && !el.contains(e.target)) return;
                 this.checkOver(e.duration, cfg.inpMs, OJStatus.INP_TLE, 'inp', e);
             },
             { durationThreshold: Math.min(16, cfg.inpMs) }
@@ -245,9 +255,10 @@ class Perform {
                 },
                 (entries) => {
                     for (const entry of entries) {
-                        if ((entry.target as HTMLElement).dataset.performTrackSize !== 'true') continue;
+                        if ((entry.target as HTMLElement).dataset?.performTrackSize !== 'true') continue;
                         const t0 = performance.now();
                         void nextFrame().then(() => {
+                            if (!this.target) return;
                             this.checkOver(performance.now() - t0, cfg.opTimeoutMs, OJStatus.TLE, 'render');
                         });
                     }
@@ -299,13 +310,29 @@ class Perform {
 
         const stop = () => instance.unmount();
         const buildReportField = (): ReportField => {
-            const field: ReportField = Object.assign(
-                (fn: (r: PerformReport) => void) => {
-                    instance.onReport(fn);
-                    return field;
+            const callable = (fn: (r: PerformReport) => void): ReportField => {
+                instance.onReport(fn);
+                return field;
+            };
+            const field = new Proxy(callable, {
+                get(_target, prop) {
+                    const val = Reflect.get(instance.reports, prop, instance.reports);
+                    return typeof val === 'function' ? val.bind(instance.reports) : val;
                 },
-                instance.reports
-            );
+                has(_target, prop) {
+                    return prop in instance.reports;
+                },
+                ownKeys() {
+                    return Reflect.ownKeys(instance.reports);
+                },
+                getOwnPropertyDescriptor(_target, prop) {
+                    if (prop === 'length') {
+                        return { configurable: true, enumerable: false, value: instance.reports.length, writable: false };
+                    }
+                    const desc = Object.getOwnPropertyDescriptor(instance.reports, prop);
+                    return desc ? { ...desc, configurable: true } : undefined;
+                },
+            }) as unknown as ReportField;
             return field;
         };
 

@@ -25,7 +25,8 @@ export class ComponentBuilder<
         if (descriptor) {
             this.name = descriptor.name ?? '';
             this.props = descriptor.props ? { ...descriptor.props } : {};
-            this.emitSource = descriptor.rawEmits ?? descriptor.emits ?? [];
+            const rawEmits = descriptor.rawEmits ?? descriptor.emits ?? [];
+            this.emitSource = Array.isArray(rawEmits) ? [...rawEmits] : rawEmits;
             this.directives = descriptor.directives ? { ...descriptor.directives } : {};
             this.node = descriptor.node;
             this.setupSource = descriptor.rawSetup ?? descriptor.setup;
@@ -46,7 +47,7 @@ export class ComponentBuilder<
 
     /// 接收事件名数组或 logic.emit 引用
     public setEmits(emits: EmitSource<E>): this {
-        this.emitSource = emits;
+        this.emitSource = Array.isArray(emits) ? [...emits] : emits;
         return this;
     }
 
@@ -76,7 +77,7 @@ export class ComponentBuilder<
     /// 构建组件
     public build(): ComponentDescriptor<P, E> {
         const normalizedEmits: Array<keyof E & string> = Array.isArray(this.emitSource)
-            ? (this.emitSource as Array<keyof E & string>)
+            ? ([...this.emitSource] as Array<keyof E & string>)
             : [];
 
         const resolvedNode =

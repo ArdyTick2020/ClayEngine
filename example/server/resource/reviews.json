@@ -1,0 +1,74 @@
+[
+  {
+    "id": "rev-1",
+    "productId": "prod-1001",
+    "userId": "user-alice",
+    "userName": "林清浅",
+    "rating": 5,
+    "title": "地铁降噪非常惊艳",
+    "content": "戴上后低频轰鸣几乎消失，重量控制得很好，连续戴三小时写代码也不夹头。双设备切换丝滑。",
+    "verified": true,
+    "helpful": 42,
+    "createdAt": "2026-11-28T10:15:00.000Z"
+  },
+  {
+    "id": "rev-2",
+    "productId": "prod-1001",
+    "userId": "user-bob",
+    "userName": "陈明远",
+    "rating": 4,
+    "title": "续航给力，音质偏均衡",
+    "content": "一周充一次电完全够用，人声清澈，如果附带的收纳盒再薄一点就满分了。",
+    "verified": true,
+    "helpful": 18,
+    "createdAt": "2026-12-01T14:20:00.000Z"
+  },
+  {
+    "id": "rev-3",
+    "productId": "prod-1002",
+    "userId": "user-bob",
+    "userName": "陈明远",
+    "rating": 5,
+    "title": "同价位铝坨坨质感无敌",
+    "content": "阳极氧化细腻，Gasket 手感软弹不晃，出厂润轴声音像雨滴一样干净。",
+    "verified": true,
+    "helpful": 67,
+    "createdAt": "2026-11-19T09:00:00.000Z"
+  },
+  {
+    "id": "rev-4",
+    "productId": "prod-1003",
+    "userId": "user-alice",
+    "userName": "林清浅",
+    "rating": 5,
+    "title": "Type-C 一线通拯救桌面",
+    "content": "色彩准确，4K 字体锐利，MacBook 一根线搞定 90W 供电和画面输出，桌面清爽很多。",
+    "verified": true,
+    "helpful": 31,
+    "createdAt": "2026-10-18T16:50:00.000Z"
+  },
+  {
+    "id": "rev-5",
+    "productId": "prod-1004",
+    "userId": "user-alice",
+    "userName": "林清浅",
+    "rating": 5,
+    "title": "小体积也能打出绵密油脂",
+    "content": "预热真的很快，早上 5 分钟就能喝上热拿铁，PID 控温很稳。",
+    "verified": true,
+    "helpful": 25,
+    "createdAt": "2026-11-10T08:12:00.000Z"
+  },
+  {
+    "id": "rev-6",
+    "productId": "prod-1006",
+    "userId": "user-bob",
+    "userName": "陈明远",
+    "rating": 5,
+    "title": "出差只带这一个头就够了",
+    "content": "同时给笔记本、手机、手表和耳机充电不烫手，附送的编织线也很扎实。",
+    "verified": true,
+    "helpful": 89,
+    "createdAt": "2026-11-22T21:10:00.000Z"
+  }
+]

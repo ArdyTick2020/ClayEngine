@@ -13,6 +13,7 @@ const mounts = new WeakMap<Document, WeakMap<StyleBucket, Mount>>();
 
 /** 执行可选的注册回调；同一 document/bucket 只维护一个 style 节点。 */
 export function loadStyle(style?: (bucket: StyleBucket) => unknown, options: LoadOptions = {}): StyleHandle {
+  if (style !== undefined && typeof style !== 'function') throw new TypeError('loadStyle 的 style 参数必须是函数');
   fields(options, 'bucket document nonce', 'loadStyle');
   if (options.nonce !== undefined && typeof options.nonce !== 'string') throw new TypeError('nonce 必须是字符串');
   const bucket = options.bucket ?? styleBucket;

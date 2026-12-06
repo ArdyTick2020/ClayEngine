@@ -1,0 +1,38 @@
+[
+  {
+    "id": "addr-1",
+    "userId": "user-alice",
+    "recipient": "林清浅",
+    "phone": "13800138001",
+    "province": "上海市",
+    "city": "浦东新区",
+    "detail": "张江高科技园区科苑路 88 号 B座 1204室",
+    "postalCode": "201203",
+    "tag": "公司",
+    "isDefault": true
+  },
+  {
+    "id": "addr-2",
+    "userId": "user-alice",
+    "recipient": "林清浅",
+    "phone": "13800138001",
+    "province": "上海市",
+    "city": "徐汇区",
+    "detail": "肇嘉浜路 500 号云景公寓 6栋 802室",
+    "postalCode": "200031",
+    "tag": "家",
+    "isDefault": false
+  },
+  {
+    "id": "addr-3",
+    "userId": "user-bob",
+    "recipient": "陈明远",
+    "phone": "13900139002",
+    "province": "北京市",
+    "city": "海淀区",
+    "detail": "中关村大街 27 号 9层 908室",
+    "postalCode": "100080",
+    "tag": "公司",
+    "isDefault": true
+  }
+]

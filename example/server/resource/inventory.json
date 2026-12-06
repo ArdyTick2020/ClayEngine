@@ -1,0 +1,164 @@
+{
+  "prod-1001": {
+    "productId": "prod-1001",
+    "sku": "CM-AUD-01",
+    "stock": 46,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "上海嘉定仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1002": {
+    "productId": "prod-1002",
+    "sku": "CM-CMP-02",
+    "stock": 62,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "北京通州仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1003": {
+    "productId": "prod-1003",
+    "sku": "CM-ELC-03",
+    "stock": 19,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "广州黄埔仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1004": {
+    "productId": "prod-1004",
+    "sku": "CM-HOM-04",
+    "stock": 28,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "上海嘉定仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1005": {
+    "productId": "prod-1005",
+    "sku": "CM-CMP-05",
+    "stock": 11,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "上海嘉定仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1006": {
+    "productId": "prod-1006",
+    "sku": "CM-ELC-06",
+    "stock": 150,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "深圳宝安仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1007": {
+    "productId": "prod-1007",
+    "sku": "CM-GAM-07",
+    "stock": 24,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "成都双流仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1008": {
+    "productId": "prod-1008",
+    "sku": "CM-HOM-08",
+    "stock": 95,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "北京通州仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1009": {
+    "productId": "prod-1009",
+    "sku": "CM-BOK-09",
+    "stock": 210,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "北京通州仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1010": {
+    "productId": "prod-1010",
+    "sku": "CM-BOK-10",
+    "stock": 135,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "上海嘉定仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1011": {
+    "productId": "prod-1011",
+    "sku": "CM-FSH-11",
+    "stock": 74,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "广州黄埔仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1012": {
+    "productId": "prod-1012",
+    "sku": "CM-SPT-12",
+    "stock": 33,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "深圳宝安仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1013": {
+    "productId": "prod-1013",
+    "sku": "CM-AUD-13",
+    "stock": 41,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "上海嘉定仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1014": {
+    "productId": "prod-1014",
+    "sku": "CM-CMP-14",
+    "stock": 27,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "深圳宝安仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1015": {
+    "productId": "prod-1015",
+    "sku": "CM-GAM-15",
+    "stock": 88,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "广州黄埔仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1016": {
+    "productId": "prod-1016",
+    "sku": "CM-HOM-16",
+    "stock": 16,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "北京通州仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1017": {
+    "productId": "prod-1017",
+    "sku": "CM-FSH-17",
+    "stock": 4,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "成都双流仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  },
+  "prod-1018": {
+    "productId": "prod-1018",
+    "sku": "CM-SPT-18",
+    "stock": 0,
+    "reserved": 0,
+    "lowStockThreshold": 10,
+    "warehouse": "成都双流仓",
+    "updatedAt": "2026-12-06T00:00:00.000Z"
+  }
+}

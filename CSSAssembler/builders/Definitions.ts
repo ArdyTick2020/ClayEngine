@@ -11,19 +11,18 @@ export function refName<K extends DefinitionKind>(kind: K, value: string | Recip
   if (typeof value === 'string') return ident(value,kind);
   if (value?.kind !== kind) throw new TypeError(`需要 ${kind} 指针`); return ident(value.name,kind);
 }
-export interface RecipeWriter extends StyleSetters<RecipeWriter> {}
-export class RecipeWriter extends Writer {
-  readonly #steps: Step[];
-  constructor(steps: Step[]) { super(ds=>{ for (const d of ds) steps.push(d); }); this.#steps=steps; }
-  $include(ref: string | RecipeRef<'mixin'>): this { this.#steps.push({kind:'mixin',name:refName('mixin',ref)}); return this; }
+class StepWriter extends Writer {
+  protected readonly steps: Step[];
+  constructor(steps: Step[]) { super(ds=>{ for (const d of ds) steps.push(d); }); this.steps=steps; }
+  $include(ref: string | RecipeRef<'mixin'>): this { this.steps.push({kind:'mixin',name:refName('mixin',ref)}); return this; }
 }
+export interface RecipeWriter extends StyleSetters<RecipeWriter> {}
+export class RecipeWriter extends StepWriter {}
 export interface MixinBuilder extends StyleSetters<MixinBuilder> {}
-export class MixinBuilder extends Writer {
-  readonly #steps: Step[];
-  constructor(private readonly id: string, private readonly bucket: StyleBucket) { const steps: Step[]=[]; super(ds=>{for (const d of ds) steps.push(d);}); this.#steps=steps; }
-  $include(value: string | RecipeRef<'mixin'>): this { this.#steps.push({kind:'mixin',name:refName('mixin',value)}); return this; }
+export class MixinBuilder extends StepWriter {
+  constructor(private readonly id: string, private readonly bucket: StyleBucket) { super([]); }
   format(): Owned<RecipeRef<'mixin'>> {
-    return this.bucket.own(()=>{ this.bucket.define('mixin',this.id,[{at:'',label:'',steps:this.#steps.slice()}]); return {kind:'mixin',name:this.id}; });
+    return this.bucket.own(()=>{ this.bucket.define('mixin',this.id,[{at:'',label:'',steps:this.steps.slice()}]); return {kind:'mixin',name:this.id}; });
   }
 }
 export function FormatMixin(id: string, options: DefinitionOptions = {}): MixinBuilder {

@@ -1,0 +1,11 @@
+import type { AnimationConfig, AnimationRef, CSSValue, CSSVariableRef, KeyframeRef, TransitionConfig, TransitionRef } from '../CSSType.js';
+export declare function record(value: unknown): value is Record<string, unknown>;
+export declare function ident(value: unknown, label: string): string;
+export declare function customProperty(name: string): string;
+export declare function cssValue(value: unknown): string;
+export declare function cssVar(name: string, fallback?: CSSValue): CSSVariableRef;
+export declare function keyframeName(value: unknown): string;
+export declare function keyframeRef(value: string): KeyframeRef;
+export declare function timeValue(value: unknown, delay: boolean): string;
+export declare function animation(config: AnimationConfig): AnimationRef;
+export declare function transition(config: TransitionConfig): TransitionRef;

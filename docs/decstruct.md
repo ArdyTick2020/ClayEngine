@@ -78,7 +78,7 @@ target 元信息的内容：
 
 ```ts
 // 只记录
-const entity = new DecorativeStruct<{ table: string }>().class().mark()
+const Entity = new DecorativeStruct<{ table: string }>().class().mark()
 
 @Entity({ table: 'users' })
 class User {}

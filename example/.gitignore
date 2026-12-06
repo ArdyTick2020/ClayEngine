@@ -1,0 +1,5 @@
+dist/
+**/resource/*.bak
+**/resource/*.tmp
+!platform/src/vendor/clay-engine/
+!platform/src/vendor/clay-engine/**

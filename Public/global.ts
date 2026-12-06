@@ -4,10 +4,18 @@ export interface GlobalStore {
 
 const CLAY_GLOBAL_KEY = '__CLAY_GLOBAL__' as const;
 
+type GlobalHost = {
+    [CLAY_GLOBAL_KEY]?: GlobalStore;
+};
+
 declare global {
     interface Window {
         [CLAY_GLOBAL_KEY]?: GlobalStore;
     }
+}
+
+function getGlobalHost(): GlobalHost {
+    return (typeof window !== 'undefined' ? window : globalThis) as GlobalHost;
 }
 
 export class Global {
@@ -18,12 +26,13 @@ export class Global {
         Object.setPrototypeOf(Global.prototype, null);
     }
 
-    /// 初始化并返回 window.__CLAY_GLOBAL__（原型链：store -> Global.prototype -> null）
+    /// 初始化并返回 window.__CLAY_GLOBAL__（无 window 时降级至 globalThis；原型链：store -> Global.prototype -> null）
     public static getGlobal(): GlobalStore {
-        let store: GlobalStore | undefined = window[this.GLOBAL_KEY];
+        const host = getGlobalHost();
+        let store: GlobalStore | undefined = host[this.GLOBAL_KEY];
         if (!store || typeof store !== 'object') {
             store = Object.create(Global.prototype) as GlobalStore;
-            Object.defineProperty(window, this.GLOBAL_KEY, {
+            Object.defineProperty(host, this.GLOBAL_KEY, {
                 value: store,
                 writable: true,
                 enumerable: false,
@@ -68,7 +77,7 @@ export class Global {
         return false;
     }
 
-    /// 清空 store 自身可枚举属性（保留 Global.prototype 与 window 挂载）
+    /// 清空 store 自身可枚举属性（保留 Global.prototype 与宿主挂载）
     public static clear(): void {
         const store = this.getGlobal();
         for (const key of Object.keys(store)) {

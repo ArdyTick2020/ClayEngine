@@ -6,7 +6,8 @@ import { NodeBuilder } from '../CompBuilder'
 const node = new NodeBuilder()
     .setTag('button')
     .setKey('submit')
-    .setHTMLParams({ id: 'submit-btn', class: 'btn primary', disabled: false })
+    .setHTMLParams({ id: 'submit-btn', class: 'btn primary' })
+    .setExtraParams({ disabled: false }) // 原生布尔属性等非 HTMLAttributes 预设字段请放进 setExtraParams
     .build()
 
 // build() 产物就是 ABCNode：
@@ -239,8 +240,10 @@ console.log(desc.node?.tag) // 'ul'
 // 4) emits 归一化：只有数组形式会进入 desc.emits，函数 / 单数形式保留在 desc.rawEmits
 // 5) setup 与 node 二选一：build 时函数归为 setup，ABCNode 归为 node
 // 6) 这里只产出 ABCNode 描述与组件描述，不包含渲染、挂载、diff 实现，需要外部渲染器消费
-// 7) ComponentBuilderContract 声明了 setRender，但 ComponentBuilder 未实现；
+// 7) ComponentBuilder 未提供 setRender 方法；
 //    标准写法是模板类 + 逻辑类注入 render（见第 13～16 条），不要直接改 desc.render
+// 8) 注意：当前 tsconfig.json 与 scripts/build.mjs 的 TOP_DIRS 未包含 CompBuilder，
+//    CompBuilder 不随根入口 index.ts 自动打包，需按源码路径单独引用与类型检查
 ```
 
 ----

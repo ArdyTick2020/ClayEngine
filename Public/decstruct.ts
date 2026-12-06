@@ -1,5 +1,6 @@
 export type MarkTargetKind = 'class' | 'method' | 'property' | 'parameter' | 'accessor';
 export type Constructor<T = object> = new (...args: any[]) => T;
+type MemberKind = 'method' | 'property' | 'accessor';
 
 export const PERFORM_MARKS = Symbol('PERFORM_MARKS');
 
@@ -13,7 +14,7 @@ export interface ClassMarkEntry<T> extends BaseMarkEntry<T, 'class'> {
     className: string;
 }
 
-export interface MemberMarkEntry<T, K extends 'method' | 'property' | 'accessor'>
+export interface MemberMarkEntry<T, K extends MemberKind>
     extends BaseMarkEntry<T, K> {
     memberName: string | symbol;
 }
@@ -36,6 +37,12 @@ export type EnhanceHandler<T, Target = any, ReturnVal = any> = (
 ) => ReturnVal;
 
 type MarkHost = object & { [PERFORM_MARKS]?: MarkEntry<any>[] };
+type Stage3MemberContext = {
+    kind: string;
+    name: string | symbol;
+    static: boolean;
+    addInitializer?: (initializer: (this: any) => void) => void;
+};
 
 function appendMark<T>(host: object | undefined, entry: MarkEntry<T>): void {
     if (!host) return;
@@ -48,8 +55,78 @@ function readMarks<T>(host: object | undefined): MarkEntry<T>[] {
     return ((host as MarkHost)[PERFORM_MARKS] ?? []) as MarkEntry<T>[];
 }
 
-function isStage3Context(v: unknown): v is { kind: string; name: string | symbol; static: boolean } {
+function readTargetMarks<T>(ctor: Constructor | null | undefined): MarkEntry<T>[] {
+    if (!ctor) return [];
+    return [...readMarks<T>(ctor.prototype), ...readMarks<T>(ctor)];
+}
+
+function isStage3Context(v: unknown): v is Stage3MemberContext {
     return typeof v === 'object' && v !== null && 'kind' in v && 'name' in v && 'static' in v;
+}
+
+function isPropKey(v: unknown): v is string | symbol {
+    return typeof v === 'string' || typeof v === 'symbol';
+}
+
+function isLegacyHost(v: unknown): boolean {
+    if (typeof v === 'function') return true;
+    if (typeof v !== 'object' || v === null) return false;
+    const ctor = (v as { constructor?: unknown }).constructor;
+    return typeof ctor === 'function' && ctor.prototype === v;
+}
+
+function isPropertyDescriptor(v: unknown): v is PropertyDescriptor {
+    if (typeof v !== 'object' || v === null) return false;
+    return (
+        'value' in v ||
+        'get' in v ||
+        'set' in v ||
+        'writable' in v ||
+        'enumerable' in v ||
+        'configurable' in v
+    );
+}
+
+/** 统一注册 method / property / accessor 的标记（兼容 Stage 3 与旧版装饰器） */
+function registerMemberMark<T>(
+    kind: MemberKind,
+    payload: T,
+    targetOrValue: any,
+    keyOrCtx: string | symbol | Stage3MemberContext | undefined,
+    onStage3Init?: (instance: any, ctx: Stage3MemberContext) => void
+): boolean {
+    if (isStage3Context(keyOrCtx)) {
+        const ctx = keyOrCtx;
+        ctx.addInitializer?.(function (this: any) {
+            const host = ctx.static ? this : Object.getPrototypeOf(this);
+            appendMark<T>(host, {
+                kind,
+                payload,
+                memberName: ctx.name,
+                isStatic: ctx.static,
+            });
+            onStage3Init?.(this, ctx);
+        });
+        return true;
+    }
+    appendMark<T>(targetOrValue, {
+        kind,
+        payload,
+        memberName: keyOrCtx as string | symbol,
+        isStatic: typeof targetOrValue === 'function',
+    });
+    return false;
+}
+
+function wrapAccessorGetter<T>(
+    rawGet: (this: any) => any,
+    fn: EnhanceHandler<T, any, any>,
+    args: T
+): (this: any) => any {
+    return function (this: any) {
+        const rawVal = rawGet.call(this);
+        return fn(rawVal, args) ?? rawVal;
+    };
 }
 
 /// 未传 payload 时的默认值：取被装饰目标的元信息
@@ -74,6 +151,45 @@ function targetMeta<T>(kind: MarkTargetKind, dargs: readonly unknown[]): T {
         memberName: ctxOrKey as string | symbol | undefined,
         isStatic: typeof target === 'function',
     } as T;
+}
+
+/// 按目标类型精确判定本次调用是「直接当装饰器用」还是「先传实参再当装饰器用」
+function isDirectDecoratorCall(kind: MarkTargetKind, callArgs: readonly unknown[]): boolean {
+    const len = callArgs.length;
+    if (len === 0) return false;
+    const [first, second, third] = callArgs;
+
+    switch (kind) {
+        case 'class':
+            if (len === 1) return typeof first === 'function';
+            return len === 2 && typeof first === 'function' && isStage3Context(second);
+
+        case 'method':
+        case 'accessor':
+            if (len === 2 && isStage3Context(second)) return true;
+            return (
+                len === 3 &&
+                isLegacyHost(first) &&
+                isPropKey(second) &&
+                (third === undefined || isPropertyDescriptor(third))
+            );
+
+        case 'property':
+            if (len === 2 && isStage3Context(second)) return true;
+            return (
+                (len === 2 || (len === 3 && third === undefined)) &&
+                isLegacyHost(first) &&
+                isPropKey(second)
+            );
+
+        case 'parameter':
+            return (
+                len === 3 &&
+                isLegacyHost(first) &&
+                (second === undefined || isPropKey(second)) &&
+                typeof third === 'number'
+            );
+    }
 }
 
 export class DecorativeStruct<T extends Record<string, any>> {
@@ -123,122 +239,46 @@ export class DecorativeStruct<T extends Record<string, any>> {
         const kind = this.currentKind;
 
         return (payload: T) => {
-            switch (kind) {
-                case 'class':
-                    return <C extends Constructor>(
-                        target: C,
-                        _context?: ClassDecoratorContext<C>
-                    ): C => {
-                        appendMark<T>(target, {
-                            kind: 'class',
-                            payload,
-                            className: target.name,
-                            isStatic: true,
-                        });
-                        return target;
-                    };
-
-                case 'method':
-                    return (
-                        targetOrValue: any,
-                        propertyKeyOrContext?: string | symbol | ClassMethodDecoratorContext,
-                        _descriptor?: PropertyDescriptor
-                    ): any => {
-                        if (isStage3Context(propertyKeyOrContext)) {
-                            const ctx = propertyKeyOrContext as ClassMethodDecoratorContext;
-                            ctx.addInitializer?.(function (this: any) {
-                                const host = ctx.static ? this : Object.getPrototypeOf(this);
-                                appendMark<T>(host, {
-                                    kind: 'method',
-                                    payload,
-                                    memberName: ctx.name,
-                                    isStatic: ctx.static,
-                                });
-                            });
-                            return targetOrValue;
-                        }
-                        const isStatic = typeof targetOrValue === 'function';
-                        appendMark<T>(targetOrValue, {
-                            kind: 'method',
-                            payload,
-                            memberName: propertyKeyOrContext as string | symbol,
-                            isStatic,
-                        });
-                        return _descriptor;
-                    };
-
-                case 'accessor':
-                    return (
-                        targetOrValue: any,
-                        propertyKeyOrContext?: string | symbol | ClassAccessorDecoratorContext,
-                        _descriptor?: PropertyDescriptor
-                    ): any => {
-                        if (isStage3Context(propertyKeyOrContext)) {
-                            const ctx = propertyKeyOrContext as ClassAccessorDecoratorContext;
-                            ctx.addInitializer?.(function (this: any) {
-                                const host = ctx.static ? this : Object.getPrototypeOf(this);
-                                appendMark<T>(host, {
-                                    kind: 'accessor',
-                                    payload,
-                                    memberName: ctx.name,
-                                    isStatic: ctx.static,
-                                });
-                            });
-                            return targetOrValue;
-                        }
-                        const isStatic = typeof targetOrValue === 'function';
-                        appendMark<T>(targetOrValue, {
-                            kind: 'accessor',
-                            payload,
-                            memberName: propertyKeyOrContext as string | symbol,
-                            isStatic,
-                        });
-                        return _descriptor;
-                    };
-
-                case 'property':
-                    return (
-                        targetOrValue: any,
-                        propertyKeyOrContext?: string | symbol | ClassFieldDecoratorContext
-                    ): any => {
-                        if (isStage3Context(propertyKeyOrContext)) {
-                            const ctx = propertyKeyOrContext as ClassFieldDecoratorContext;
-                            ctx.addInitializer?.(function (this: any) {
-                                const host = ctx.static ? this : Object.getPrototypeOf(this);
-                                appendMark<T>(host, {
-                                    kind: 'property',
-                                    payload,
-                                    memberName: ctx.name,
-                                    isStatic: ctx.static,
-                                });
-                            });
-                            return undefined;
-                        }
-                        const isStatic = typeof targetOrValue === 'function';
-                        appendMark<T>(targetOrValue, {
-                            kind: 'property',
-                            payload,
-                            memberName: propertyKeyOrContext as string | symbol,
-                            isStatic,
-                        });
-                    };
-
-                case 'parameter':
-                    return (
-                        target: any,
-                        propertyKey: string | symbol | undefined,
-                        parameterIndex: number
-                    ): void => {
-                        const isStatic = typeof target === 'function';
-                        appendMark<T>(target, {
-                            kind: 'parameter',
-                            payload,
-                            memberName: propertyKey,
-                            parameterIndex,
-                            isStatic,
-                        });
-                    };
+            if (kind === 'class') {
+                return <C extends Constructor>(
+                    target: C,
+                    _context?: ClassDecoratorContext<C>
+                ): C => {
+                    appendMark<T>(target, {
+                        kind: 'class',
+                        payload,
+                        className: target.name,
+                        isStatic: true,
+                    });
+                    return target;
+                };
             }
+
+            if (kind === 'parameter') {
+                return (
+                    target: any,
+                    propertyKey: string | symbol | undefined,
+                    parameterIndex: number
+                ): void => {
+                    appendMark<T>(target, {
+                        kind: 'parameter',
+                        payload,
+                        memberName: propertyKey,
+                        parameterIndex,
+                        isStatic: typeof target === 'function',
+                    });
+                };
+            }
+
+            return (
+                targetOrValue: any,
+                propertyKeyOrContext?: string | symbol | Stage3MemberContext,
+                descriptor?: PropertyDescriptor
+            ): any => {
+                const isStage3 = registerMemberMark(kind, payload, targetOrValue, propertyKeyOrContext);
+                if (kind === 'property') return undefined;
+                return isStage3 ? targetOrValue : descriptor;
+            };
         };
     }
 
@@ -246,21 +286,6 @@ export class DecorativeStruct<T extends Record<string, any>> {
     public func() {
         const kind = this.currentKind;
         const fn = this.handler;
-
-        // 判断本次调用是「直接当装饰器用」还是「先传实参再当装饰器用」
-        const isDirect = (callArgs: readonly unknown[]): boolean => {
-            if (callArgs.length === 0) return false;
-            // 旧版类装饰器只有一个实参：被装饰的类本身
-            if (callArgs.length === 1) return kind === 'class' && typeof callArgs[0] === 'function';
-            const second = callArgs[1];
-            return (
-                isStage3Context(second) ||
-                typeof second === 'string' ||
-                typeof second === 'symbol' ||
-                typeof second === 'number' ||
-                second === undefined
-            );
-        };
 
         // payloadArgs：调用工厂时传入的实参，按顺序排在前面
         // 真正执行 handler 时，末尾再追加 target 元信息
@@ -282,8 +307,7 @@ export class DecorativeStruct<T extends Record<string, any>> {
                             isStatic: true,
                         });
                         if (!fn) return target;
-                        const next = fn(target, handlerArgs(meta));
-                        return (next ?? target) as C;
+                        return (fn(target, handlerArgs(meta)) ?? target) as C;
                     };
 
                 case 'method':
@@ -292,31 +316,16 @@ export class DecorativeStruct<T extends Record<string, any>> {
                         propertyKeyOrContext?: string | symbol | ClassMethodDecoratorContext,
                         descriptor?: PropertyDescriptor
                     ): any => {
-                        if (isStage3Context(propertyKeyOrContext)) {
-                            const ctx = propertyKeyOrContext as ClassMethodDecoratorContext;
-                            const meta = targetMeta<T>('method', [targetOrValue, ctx]);
-                            ctx.addInitializer?.(function (this: any) {
-                                const host = ctx.static ? this : Object.getPrototypeOf(this);
-                                appendMark<T>(host, {
-                                    kind: 'method',
-                                    payload: markPayload(meta),
-                                    memberName: ctx.name,
-                                    isStatic: ctx.static,
-                                });
-                            });
-                            if (!fn) return targetOrValue;
-                            return fn(targetOrValue, handlerArgs(meta)) ?? targetOrValue;
+                        const meta = targetMeta<T>('method', [targetOrValue, propertyKeyOrContext]);
+                        const isStage3 = registerMemberMark(
+                            'method',
+                            markPayload(meta),
+                            targetOrValue,
+                            propertyKeyOrContext as any
+                        );
+                        if (isStage3) {
+                            return fn ? (fn(targetOrValue, handlerArgs(meta)) ?? targetOrValue) : targetOrValue;
                         }
-
-                        const memberName = propertyKeyOrContext as string | symbol;
-                        const meta = targetMeta<T>('method', [targetOrValue, memberName]);
-                        appendMark<T>(targetOrValue, {
-                            kind: 'method',
-                            payload: markPayload(meta),
-                            memberName,
-                            isStatic: typeof targetOrValue === 'function',
-                        });
-
                         if (!fn || !descriptor || typeof descriptor.value !== 'function') {
                             return descriptor;
                         }
@@ -333,46 +342,24 @@ export class DecorativeStruct<T extends Record<string, any>> {
                         propertyKeyOrContext?: string | symbol | ClassAccessorDecoratorContext,
                         descriptor?: PropertyDescriptor
                     ): any => {
-                        if (isStage3Context(propertyKeyOrContext)) {
-                            const ctx = propertyKeyOrContext as ClassAccessorDecoratorContext;
-                            const meta = targetMeta<T>('accessor', [targetOrValue, ctx]);
-                            ctx.addInitializer?.(function (this: any) {
-                                const host = ctx.static ? this : Object.getPrototypeOf(this);
-                                appendMark<T>(host, {
-                                    kind: 'accessor',
-                                    payload: markPayload(meta),
-                                    memberName: ctx.name,
-                                    isStatic: ctx.static,
-                                });
-                            });
+                        const meta = targetMeta<T>('accessor', [targetOrValue, propertyKeyOrContext]);
+                        const isStage3 = registerMemberMark(
+                            'accessor',
+                            markPayload(meta),
+                            targetOrValue,
+                            propertyKeyOrContext as any
+                        );
+                        if (isStage3) {
                             if (!fn || !targetOrValue?.get) return targetOrValue;
-                            const rawGet = targetOrValue.get;
                             return {
-                                get(this: any) {
-                                    const rawVal = rawGet.call(this);
-                                    return fn(rawVal, handlerArgs(meta)) ?? rawVal;
-                                },
+                                get: wrapAccessorGetter(targetOrValue.get, fn, handlerArgs(meta)),
                                 set(this: any, val: any) {
                                     targetOrValue.set?.call(this, val);
                                 },
                             };
                         }
-
-                        const memberName = propertyKeyOrContext as string | symbol;
-                        const meta = targetMeta<T>('accessor', [targetOrValue, memberName]);
-                        appendMark<T>(targetOrValue, {
-                            kind: 'accessor',
-                            payload: markPayload(meta),
-                            memberName,
-                            isStatic: typeof targetOrValue === 'function',
-                        });
-
                         if (fn && descriptor?.get) {
-                            const rawGet = descriptor.get;
-                            descriptor.get = function (this: any) {
-                                const rawVal = rawGet.call(this);
-                                return fn(rawVal, handlerArgs(meta)) ?? rawVal;
-                            };
+                            descriptor.get = wrapAccessorGetter(descriptor.get, fn, handlerArgs(meta));
                         }
                         return descriptor;
                     };
@@ -382,31 +369,19 @@ export class DecorativeStruct<T extends Record<string, any>> {
                         targetOrValue: any,
                         propertyKeyOrContext?: string | symbol | ClassFieldDecoratorContext
                     ): any => {
-                        if (isStage3Context(propertyKeyOrContext)) {
-                            const ctx = propertyKeyOrContext as ClassFieldDecoratorContext;
-                            const meta = targetMeta<T>('property', [targetOrValue, ctx]);
-                            ctx.addInitializer?.(function (this: any) {
-                                const host = ctx.static ? this : Object.getPrototypeOf(this);
-                                appendMark<T>(host, {
-                                    kind: 'property',
-                                    payload: markPayload(meta),
-                                    memberName: ctx.name,
-                                    isStatic: ctx.static,
-                                });
-                                fn?.({ target: this, key: ctx.name }, handlerArgs(meta));
-                            });
-                            return undefined;
+                        const meta = targetMeta<T>('property', [targetOrValue, propertyKeyOrContext]);
+                        const args = handlerArgs(meta);
+                        const isStage3 = registerMemberMark(
+                            'property',
+                            markPayload(meta),
+                            targetOrValue,
+                            propertyKeyOrContext as any,
+                            (instance, ctx) => fn?.({ target: instance, key: ctx.name }, args)
+                        );
+                        if (!isStage3) {
+                            fn?.({ target: targetOrValue, key: propertyKeyOrContext as string | symbol }, args);
                         }
-
-                        const memberName = propertyKeyOrContext as string | symbol;
-                        const meta = targetMeta<T>('property', [targetOrValue, memberName]);
-                        appendMark<T>(targetOrValue, {
-                            kind: 'property',
-                            payload: markPayload(meta),
-                            memberName,
-                            isStatic: typeof targetOrValue === 'function',
-                        });
-                        fn?.({ target: targetOrValue, key: memberName }, handlerArgs(meta));
+                        return undefined;
                     };
 
                 case 'parameter':
@@ -430,7 +405,7 @@ export class DecorativeStruct<T extends Record<string, any>> {
 
         return (...callArgs: unknown[]) => {
             // @xxx：调用现场就是装饰器参数，没有额外实参，集合里只有元信息
-            if (isDirect(callArgs)) {
+            if (isDirectDecoratorCall(kind, callArgs)) {
                 return (build([]) as (...dargs: any[]) => any)(...callArgs);
             }
             // @xxx(a, b) / @xxx()：实参按顺序排在前面，元信息在执行时追加到最后
@@ -440,6 +415,7 @@ export class DecorativeStruct<T extends Record<string, any>> {
 
     // 差异化读取：类级标记读构造器；成员级标记读原型与构造器并按 kind 过滤
     public static getClassMarks<T>(ctor: Constructor): ClassMarkEntry<T>[] {
+        if (!ctor) return [];
         return readMarks<T>(ctor).filter(
             (m): m is ClassMarkEntry<T> => m.kind === 'class'
         );
@@ -447,19 +423,15 @@ export class DecorativeStruct<T extends Record<string, any>> {
 
     public static getMemberMarks<
         T,
-        K extends 'method' | 'property' | 'accessor'
+        K extends MemberKind
     >(ctor: Constructor, kind: K): MemberMarkEntry<T, K>[] {
-        const protoMarks = readMarks<T>(ctor.prototype);
-        const staticMarks = readMarks<T>(ctor);
-        return [...protoMarks, ...staticMarks].filter(
+        return readTargetMarks<T>(ctor).filter(
             (m) => m.kind === kind
         ) as MemberMarkEntry<T, K>[];
     }
 
     public static getParameterMarks<T>(ctor: Constructor): ParameterMarkEntry<T>[] {
-        const protoMarks = readMarks<T>(ctor.prototype);
-        const staticMarks = readMarks<T>(ctor);
-        return [...protoMarks, ...staticMarks].filter(
+        return readTargetMarks<T>(ctor).filter(
             (m): m is ParameterMarkEntry<T> => m.kind === 'parameter'
         );
     }

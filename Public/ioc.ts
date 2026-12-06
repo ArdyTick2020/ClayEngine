@@ -7,6 +7,35 @@ const IOC_P2P_SUB_KEY = 'tel_p2p_subscriptions';
 const IOC_EVENT_KEY = 'tel_event_listeners';
 const IOC_CONFIG_KEY = 'tel_ioc_config';
 
+const DEFAULT_ACK_TIMEOUT_MS = 120;
+const DEFAULT_MAX_RETRIES = 3;
+
+function ensureGlobalMap<K, V>(key: string): Map<K, V> {
+    let map = Global.get<Map<K, V>>(key);
+    if (!(map instanceof Map)) {
+        map = new Map<K, V>();
+        Global.set(key, map);
+    }
+    return map;
+}
+
+function hasSendMethod(ch: unknown): ch is { send: (arg: any) => unknown } {
+    return (
+        Boolean(ch) &&
+        typeof ch === 'object' &&
+        'send' in (ch as object) &&
+        typeof (ch as { send?: unknown }).send === 'function'
+    );
+}
+
+function normalizeTimeout(ms: number): number {
+    return Number.isFinite(ms) ? Math.max(10, ms) : DEFAULT_ACK_TIMEOUT_MS;
+}
+
+function normalizeRetries(count: number): number {
+    return Number.isFinite(count) ? Math.max(0, Math.floor(count)) : DEFAULT_MAX_RETRIES;
+}
+
 /// 传输状态标记：0 已接收已拆箱，1 已接收未拆箱，2 未接收
 export type TransferFlag = 0 | 1 | 2;
 
@@ -138,12 +167,7 @@ export class TelCharacter {
         this.sendQueue = options.sendQueue ?? [];
         this.mutex?.ensureParticipant(this.id);
 
-        let registry = Global.get(IOC_REGISTRY_KEY) as Map<number, TelCharacter> | undefined;
-        if (!registry) {
-            registry = new Map<number, TelCharacter>();
-            Global.set(IOC_REGISTRY_KEY, registry);
-        }
-        registry.set(this.id, this);
+        ensureGlobalMap<number, TelCharacter>(IOC_REGISTRY_KEY).set(this.id, this);
     }
 }
 
@@ -170,47 +194,46 @@ export class Ioc {
         this.ensureStores();
     }
 
+    private resolveConfig<K extends keyof IocConfig>(
+        key: K,
+        fallback: NonNullable<IocConfig[K]>
+    ): NonNullable<IocConfig[K]> {
+        return (
+            this.pending[key] ??
+            Global.get<IocConfig>(IOC_CONFIG_KEY)?.[key] ??
+            fallback
+        ) as NonNullable<IocConfig[K]>;
+    }
+
     private get ackTimeoutMs(): number {
-        return Math.max(
-            10,
-            this.pending.ackTimeoutMs ?? Global.get<IocConfig>(IOC_CONFIG_KEY)?.ackTimeoutMs ?? 120
-        );
+        return normalizeTimeout(this.resolveConfig('ackTimeoutMs', DEFAULT_ACK_TIMEOUT_MS));
     }
 
     private get maxRetries(): number {
-        return Math.max(
-            0,
-            this.pending.maxRetries ?? Global.get<IocConfig>(IOC_CONFIG_KEY)?.maxRetries ?? 3
-        );
+        return normalizeRetries(this.resolveConfig('maxRetries', DEFAULT_MAX_RETRIES));
     }
 
     private get registryKey(): string {
-        return (
-            this.pending.registryKey ??
-            Global.get<IocConfig>(IOC_CONFIG_KEY)?.registryKey ??
-            IOC_REGISTRY_KEY
-        );
+        return this.resolveConfig('registryKey', IOC_REGISTRY_KEY);
     }
 
     private get mutexKey(): string {
-        return (
-            this.pending.mutexKey ?? Global.get<IocConfig>(IOC_CONFIG_KEY)?.mutexKey ?? IOC_MUTEX_KEY
-        );
+        return this.resolveConfig('mutexKey', IOC_MUTEX_KEY);
     }
 
     private get subKey(): string {
-        return this.pending.subKey ?? Global.get<IocConfig>(IOC_CONFIG_KEY)?.subKey ?? IOC_P2P_SUB_KEY;
+        return this.resolveConfig('subKey', IOC_P2P_SUB_KEY);
     }
 
     /// 链式配置：单次确认超时（ms）
     public ackTimeout(ms: number): this {
-        this.pending.ackTimeoutMs = Math.max(10, ms);
+        this.pending.ackTimeoutMs = normalizeTimeout(ms);
         return this;
     }
 
     /// 链式配置：失败重试次数
     public retries(count: number): this {
-        this.pending.maxRetries = Math.max(0, Math.floor(count));
+        this.pending.maxRetries = normalizeRetries(count);
         return this;
     }
 
@@ -251,47 +274,17 @@ export class Ioc {
         if (!Global.has(this.mutexKey)) {
             Global.set<_Mutex>(this.mutexKey, mutex);
         }
-        if (!Global.has(this.registryKey)) {
-            Global.set(
-                this.registryKey,
-                new Map<number, TelCharacter>() as Map<number, TelCharacter>
-            );
-        }
-        if (!Global.has(this.subKey)) {
-            Global.set(
-                this.subKey,
-                new Map<string, InternalP2pSubscription>() as Map<string, InternalP2pSubscription>
-            );
-        }
-        if (!Global.has(IOC_EVENT_KEY)) {
-            Global.set(
-                IOC_EVENT_KEY,
-                new Map<string, Set<(senderId: number) => void>>() as Map<
-                    string,
-                    Set<(senderId: number) => void>
-                >
-            );
-        }
+        ensureGlobalMap<number, TelCharacter>(this.registryKey);
+        ensureGlobalMap<string, InternalP2pSubscription>(this.subKey);
+        ensureGlobalMap<string, Set<(senderId: number) => void>>(IOC_EVENT_KEY);
     }
 
     private getSubMap(): Map<string, InternalP2pSubscription> {
-        let map = Global.get(this.subKey) as Map<string, InternalP2pSubscription> | undefined;
-        if (!map) {
-            map = new Map<string, InternalP2pSubscription>();
-            Global.set(this.subKey, map);
-        }
-        return map;
+        return ensureGlobalMap<string, InternalP2pSubscription>(this.subKey);
     }
 
     private getEventMap(): Map<string, Set<(senderId: number) => void>> {
-        let map = Global.get(IOC_EVENT_KEY) as
-            | Map<string, Set<(senderId: number) => void>>
-            | undefined;
-        if (!map) {
-            map = new Map<string, Set<(senderId: number) => void>>();
-            Global.set(IOC_EVENT_KEY, map);
-        }
-        return map;
+        return ensureGlobalMap<string, Set<(senderId: number) => void>>(IOC_EVENT_KEY);
     }
 
     /**
@@ -306,7 +299,10 @@ export class Ioc {
         }
         listeners.add(listener);
         return () => {
-            listeners?.delete(listener);
+            listeners.delete(listener);
+            if (listeners.size === 0 && eventMap.get(event) === listeners) {
+                eventMap.delete(event);
+            }
         };
     }
 
@@ -332,7 +328,7 @@ export class Ioc {
         validator?: (unboxed: T, pkt: TelPacket<T>) => R | Promise<R>,
         channelName = 'default'
     ): P2pSubscriptionChannel<T, R> {
-        const registry = Global.get(this.registryKey) as Map<number, TelCharacter> | undefined;
+        const registry = Global.get<Map<number, TelCharacter>>(this.registryKey);
         const pubId = typeof publisher === 'number' ? publisher : publisher.id;
         const subId = typeof subscriber === 'number' ? subscriber : subscriber.id;
         const pubChar = typeof publisher === 'number' ? registry?.get(pubId) : publisher;
@@ -346,12 +342,10 @@ export class Ioc {
         const subMap = this.getSubMap();
 
         const deliver = async <U = T, V = R>(data: U): Promise<V> => {
-            if (!subMap.has(subIdKey)) {
+            if (!this.getSubMap().has(subIdKey)) {
                 throw new Error(`P2P channel[${subIdKey}] is closed`);
             }
-            const target = (Global.get(this.registryKey) as Map<number, TelCharacter> | undefined)?.get(
-                subId
-            ) ?? subChar;
+            const target = Global.get<Map<number, TelCharacter>>(this.registryKey)?.get(subId) ?? subChar;
             const packet = new TelPacket<U>(data, pubId, subId, 2, 0);
             return await this.receive<U, V>(
                 target,
@@ -456,6 +450,13 @@ export class Ioc {
         packet: TelPacket<T>,
         validator?: (unboxed: T, pkt: TelPacket<T>) => R | Promise<R>
     ): Promise<R> {
+        // 先行拦截同角色并发 receive，避免同 ID 重复进入不可重入锁并误清当前持锁者状态
+        if (this.receivingCharacters.has(receiver.id)) {
+            throw new Error(
+                `TelCharacter[${receiver.id}] is already receiving; concurrent receive is blocked`
+            );
+        }
+
         return await this.lockRun(receiver, async () => {
             if (this.receivingCharacters.has(receiver.id)) {
                 throw new Error(
@@ -468,9 +469,15 @@ export class Ioc {
                 // 1. 已接收未拆箱（flag = 1）
                 packet.markReceived();
 
-                // 2. 拆箱并校验（flag = 0）
+                // 2. 拆箱并校验（flag = 0）；校验失败时回退为已接收未拆箱（flag = 1）
                 const rawData = packet.unbox();
-                const verified = validator ? await validator(rawData, packet) : (rawData as unknown as R);
+                let verified: R;
+                try {
+                    verified = validator ? await validator(rawData, packet) : (rawData as unknown as R);
+                } catch (err) {
+                    packet.flag = 1;
+                    throw err;
+                }
                 packet.flag = 0;
 
                 this.notifyReceiveChannel(receiver, packet, verified);
@@ -564,17 +571,13 @@ export class Ioc {
         if (typeof ch === 'function') {
             return (ch as (pkt: TelPacket<T>, senderId: number) => unknown)(packet, sender.id);
         }
-        if (
-            ch &&
-            typeof ch === 'object' &&
-            'send' in ch &&
-            typeof (ch as { send?: unknown }).send === 'function'
-        ) {
-            return (ch as { send: (pkt: TelPacket<T>) => unknown }).send(packet);
+        if (hasSendMethod(ch)) {
+            return ch.send(packet);
         }
         if (typeof packet.payload.receiverId === 'number') {
-            const registry = Global.get(this.registryKey) as Map<number, TelCharacter> | undefined;
-            const target = registry?.get(packet.payload.receiverId);
+            const target = Global.get<Map<number, TelCharacter>>(this.registryKey)?.get(
+                packet.payload.receiverId
+            );
             if (target) {
                 return this.receive(target, packet);
             }
@@ -596,13 +599,8 @@ export class Ioc {
             );
             return;
         }
-        if (
-            ch &&
-            typeof ch === 'object' &&
-            'send' in ch &&
-            typeof (ch as { send?: unknown }).send === 'function'
-        ) {
-            (ch as { send: (data: R) => void }).send(verified);
+        if (hasSendMethod(ch)) {
+            ch.send(verified);
         }
     }
 }
