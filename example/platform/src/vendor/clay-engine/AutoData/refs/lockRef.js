@@ -1,5 +1,5 @@
 /* 只读保护响应式引用（外部只可读，仅返回句柄可写） */
-import { defaultDataItem } from '../core/DataItem.js';
+import { defaultDataItem } from "../core/DataItem.js";
 export function lockRef(value) {
     const baseRef = defaultDataItem.handle(value);
     const readonlyWrapper = {
@@ -16,3 +16,4 @@ export function lockRef(value) {
     };
     return [readonlyWrapper, setter];
 }
+//# sourceMappingURL=lockRef.js.map

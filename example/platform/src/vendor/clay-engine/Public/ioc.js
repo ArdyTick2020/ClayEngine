@@ -1,5 +1,5 @@
-import { Global } from './global.js';
-import { mutex } from './mutex.js';
+import { Global } from "./global.js";
+import { mutex } from "./mutex.js";
 const IOC_REGISTRY_KEY = 'tel_characters';
 const IOC_MUTEX_KEY = 'tel_shared_mutex';
 const IOC_P2P_SUB_KEY = 'tel_p2p_subscriptions';
@@ -14,6 +14,32 @@ function ensureGlobalMap(key) {
         Global.set(key, map);
     }
     return map;
+}
+function assertValidKey(key, field) {
+    if (typeof key !== 'string' || !key.trim()) {
+        throw new TypeError(`[Ioc] ${field} 必须是非空字符串`);
+    }
+    return key;
+}
+function readGlobalConfig() {
+    const raw = Global.get(IOC_CONFIG_KEY);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+        return undefined;
+    return raw;
+}
+function validateDistinctKeys(keys) {
+    const seen = new Map();
+    for (const [field, val] of Object.entries(keys)) {
+        assertValidKey(val, field);
+        if (val === IOC_CONFIG_KEY) {
+            throw new Error(`[Ioc] ${field} 不能使用保留配置键 "${IOC_CONFIG_KEY}"`);
+        }
+        const conflict = seen.get(val);
+        if (conflict) {
+            throw new Error(`[Ioc] 存储键冲突：${conflict} 与 ${field} 不能共用 "${val}"`);
+        }
+        seen.set(val, field);
+    }
 }
 function hasSendMethod(ch) {
     return (Boolean(ch) &&
@@ -67,18 +93,34 @@ export class TelCharacter {
     receive_chanel;
     mutex;
     sendQueue;
+    registryKey;
     constructor(options) {
-        const sharedMutex = options.mutex ?? Global.get(IOC_MUTEX_KEY) ?? mutex;
-        if (!Global.has(IOC_MUTEX_KEY)) {
-            Global.set(IOC_MUTEX_KEY, sharedMutex);
+        const activeCfg = readGlobalConfig();
+        const resolvedRegistryKey = options.registryKey !== undefined
+            ? assertValidKey(options.registryKey, 'TelCharacter.registryKey')
+            : activeCfg?.registryKey ?? IOC_REGISTRY_KEY;
+        const resolvedMutexKey = options.mutexKey !== undefined
+            ? assertValidKey(options.mutexKey, 'TelCharacter.mutexKey')
+            : activeCfg?.mutexKey ?? IOC_MUTEX_KEY;
+        let resolvedMutex;
+        if (options.mutex !== undefined) {
+            resolvedMutex = options.mutex;
+        }
+        else {
+            const existing = Global.get(resolvedMutexKey);
+            resolvedMutex = existing ?? mutex;
+            if (!Global.has(resolvedMutexKey)) {
+                Global.set(resolvedMutexKey, resolvedMutex);
+            }
         }
         this.id = options.id;
         this.send_chanel = options.send_chanel ?? null;
         this.receive_chanel = options.receive_chanel ?? null;
-        this.mutex = sharedMutex;
+        this.mutex = resolvedMutex;
         this.sendQueue = options.sendQueue ?? [];
+        this.registryKey = resolvedRegistryKey;
         this.mutex?.ensureParticipant(this.id);
-        ensureGlobalMap(IOC_REGISTRY_KEY).set(this.id, this);
+        ensureGlobalMap(resolvedRegistryKey).set(this.id, this);
     }
 }
 /// 控制反转调度类：统一管理角色的加锁、队列发送、超时退回重试与接收拆箱校验
@@ -88,12 +130,24 @@ export class Ioc {
     drainingCharacters = new Set();
     receivingCharacters = new Set();
     constructor(options = {}) {
-        Object.assign(this.pending, options);
+        const { scope, ...rest } = options;
+        if (scope !== undefined) {
+            this.scope(scope);
+        }
+        if (rest.registryKey !== undefined)
+            assertValidKey(rest.registryKey, 'registryKey');
+        if (rest.mutexKey !== undefined)
+            assertValidKey(rest.mutexKey, 'mutexKey');
+        if (rest.subKey !== undefined)
+            assertValidKey(rest.subKey, 'subKey');
+        if (rest.eventKey !== undefined)
+            assertValidKey(rest.eventKey, 'eventKey');
+        Object.assign(this.pending, rest);
         this.ensureStores();
     }
     resolveConfig(key, fallback) {
         return (this.pending[key] ??
-            Global.get(IOC_CONFIG_KEY)?.[key] ??
+            readGlobalConfig()?.[key] ??
             fallback);
     }
     get ackTimeoutMs() {
@@ -111,6 +165,15 @@ export class Ioc {
     get subKey() {
         return this.resolveConfig('subKey', IOC_P2P_SUB_KEY);
     }
+    get eventKey() {
+        if (this.pending.eventKey !== undefined)
+            return this.pending.eventKey;
+        const globalEventKey = readGlobalConfig()?.eventKey;
+        if (this.pending.registryKey !== undefined && this.pending.registryKey !== IOC_REGISTRY_KEY) {
+            return `${this.pending.registryKey}:events`;
+        }
+        return globalEventKey ?? IOC_EVENT_KEY;
+    }
     /// 链式配置：单次确认超时（ms）
     ackTimeout(ms) {
         this.pending.ackTimeoutMs = normalizeTimeout(ms);
@@ -123,46 +186,101 @@ export class Ioc {
     }
     /// 链式配置：角色注册表在 Global 中的 key
     registry(key) {
-        this.pending.registryKey = key;
+        this.pending.registryKey = assertValidKey(key, 'registryKey');
         return this;
     }
     /// 链式配置：共享锁在 Global 中的 key
     mutex(key) {
-        this.pending.mutexKey = key;
+        this.pending.mutexKey = assertValidKey(key, 'mutexKey');
         return this;
     }
     /// 链式配置：P2P 订阅表在 Global 中的 key
     subs(key) {
-        this.pending.subKey = key;
+        this.pending.subKey = assertValidKey(key, 'subKey');
         return this;
     }
-    /// 使配置生效：写入 Global 并初始化对应存储，之后正常使用共享单例 ioc 即可
+    /// 链式配置：单工事件表在 Global 中的 key
+    events(key) {
+        this.pending.eventKey = assertValidKey(key, 'eventKey');
+        return this;
+    }
+    /// 链式配置：为当前实例分配独立命名空间（不调用 effect() 即不污染全局单例 ioc）
+    scope(namespace) {
+        const ns = assertValidKey(namespace, 'scope');
+        this.pending.registryKey = `${ns}:characters`;
+        this.pending.mutexKey = `${ns}:mutex`;
+        this.pending.subKey = `${ns}:subs`;
+        this.pending.eventKey = `${ns}:events`;
+        return this;
+    }
+    /// 显式将角色注册到当前 Ioc 实例对应的注册表（适合独立隔离实例复用已有角色）
+    register(character) {
+        ensureGlobalMap(this.registryKey).set(character.id, character);
+        return this;
+    }
+    /// 使配置生效：校验存储键后写入 Global 并初始化对应存储，之后正常使用共享单例 ioc 即可
     effect() {
         const config = {
             ackTimeoutMs: this.ackTimeoutMs,
             maxRetries: this.maxRetries,
             registryKey: this.registryKey,
             mutexKey: this.mutexKey,
-            subKey: this.subKey
+            subKey: this.subKey,
+            eventKey: this.eventKey
         };
+        validateDistinctKeys({
+            registryKey: config.registryKey,
+            mutexKey: config.mutexKey,
+            subKey: config.subKey,
+            eventKey: config.eventKey
+        });
+        const prev = readGlobalConfig();
+        if (prev) {
+            const changedKeys = [];
+            if (prev.registryKey && prev.registryKey !== config.registryKey) {
+                const oldMap = Global.get(prev.registryKey);
+                if (oldMap instanceof Map && oldMap.size > 0)
+                    changedKeys.push(`registryKey(${prev.registryKey} -> ${config.registryKey})`);
+            }
+            if (prev.subKey && prev.subKey !== config.subKey) {
+                const oldMap = Global.get(prev.subKey);
+                if (oldMap instanceof Map && oldMap.size > 0)
+                    changedKeys.push(`subKey(${prev.subKey} -> ${config.subKey})`);
+            }
+            if (prev.eventKey && prev.eventKey !== config.eventKey) {
+                const oldMap = Global.get(prev.eventKey);
+                if (oldMap instanceof Map && oldMap.size > 0)
+                    changedKeys.push(`eventKey(${prev.eventKey} -> ${config.eventKey})`);
+            }
+            if (changedKeys.length > 0 && typeof console !== 'undefined' && typeof console.warn === 'function') {
+                console.warn(`[Ioc] effect() 覆盖了仍在使用的全局存储键：${changedKeys.join(', ')}。` +
+                    `如需多模块隔离，请直接使用 new Ioc({ scope: 'xxx' }) 独立实例而非重复调用 effect()。`);
+            }
+        }
         Global.set(IOC_CONFIG_KEY, config);
         this.ensureStores();
         return ioc;
     }
     /// 按当前 key 初始化 Global 中的锁 / 注册表 / 订阅表 / 事件表
     ensureStores() {
+        validateDistinctKeys({
+            registryKey: this.registryKey,
+            mutexKey: this.mutexKey,
+            subKey: this.subKey,
+            eventKey: this.eventKey
+        });
         if (!Global.has(this.mutexKey)) {
             Global.set(this.mutexKey, mutex);
         }
         ensureGlobalMap(this.registryKey);
         ensureGlobalMap(this.subKey);
-        ensureGlobalMap(IOC_EVENT_KEY);
+        ensureGlobalMap(this.eventKey);
     }
     getSubMap() {
         return ensureGlobalMap(this.subKey);
     }
     getEventMap() {
-        return ensureGlobalMap(IOC_EVENT_KEY);
+        return ensureGlobalMap(this.eventKey);
     }
     /**
      * 订阅单工事件提醒：触发时仅传入发送方 ID，不传输数据
@@ -416,3 +534,4 @@ export class Ioc {
     }
 }
 export const ioc = new Ioc();
+//# sourceMappingURL=ioc.js.map

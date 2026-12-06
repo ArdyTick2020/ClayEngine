@@ -1,5 +1,5 @@
 /* 历史撤销、重做响应式引用 */
-import { defaultDataItem } from '../core/DataItem.js';
+import { defaultDataItem } from "../core/DataItem.js";
 export function historyRef(value, capacity = 50) {
     const baseRef = defaultDataItem.handle(value);
     const maxCapacity = Number.isFinite(capacity) ? Math.max(0, Math.floor(capacity)) : 50;
@@ -44,3 +44,4 @@ export function historyRef(value, capacity = 50) {
         }
     };
 }
+//# sourceMappingURL=historyRef.js.map

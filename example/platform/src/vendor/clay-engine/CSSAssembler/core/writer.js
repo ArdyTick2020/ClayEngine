@@ -6,3 +6,4 @@ export class Writer {
     #write;
     static { installSetters(Writer.prototype, (self, name, args) => { self.#write(declarations(name, args)); return self; }); }
 }
+//# sourceMappingURL=writer.js.map

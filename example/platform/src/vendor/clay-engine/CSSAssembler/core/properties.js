@@ -16,3 +16,4 @@ export function installSetters(proto, call) {
         });
     }
 }
+//# sourceMappingURL=properties.js.map

@@ -5,3 +5,4 @@ export function supportsStyle(method, ...args) {
     const api = globalThis.CSS;
     return api?.supports ? ds.every(d => api.supports(d.property, d.value)) : null;
 }
+//# sourceMappingURL=support.js.map

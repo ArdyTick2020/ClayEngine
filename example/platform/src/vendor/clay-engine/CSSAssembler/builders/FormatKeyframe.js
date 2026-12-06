@@ -77,3 +77,4 @@ export function FormatKeyframe(name, define, options = {}) {
     const bucket = options.bucket ?? styleBucket;
     return bucket.own(() => { bucket.registerKeyframes(ref.name, `@keyframes ${ref.name} {\n${blocks.join('\n')}\n}`); return { ...ref }; });
 }
+//# sourceMappingURL=FormatKeyframe.js.map

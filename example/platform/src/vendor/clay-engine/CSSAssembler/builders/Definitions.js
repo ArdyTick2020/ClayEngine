@@ -55,3 +55,4 @@ function query(kind, id, branches, options) {
 }
 export function FormatMedia(id, branches, options = {}) { return query('media', id, branches, options); }
 export function FormatContainer(id, branches, options = {}) { return query('container', id, branches, options); }
+//# sourceMappingURL=Definitions.js.map

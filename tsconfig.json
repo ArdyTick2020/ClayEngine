@@ -17,6 +17,7 @@
         "index.ts",
         "AutoData/**/*.ts",
         "CSSAssembler/**/*.ts",
+        "CompBuilder/**/*.ts",
         "Public/**/*.ts",
         "WebDom/**/*.ts"
     ],

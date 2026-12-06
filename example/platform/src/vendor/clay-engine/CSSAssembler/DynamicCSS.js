@@ -8,3 +8,4 @@ export class DynamicCSS {
     var = cssVar;
     static { installSetters(DynamicCSS.prototype, (_self, name, args) => wrapped(name, args)); }
 }
+//# sourceMappingURL=DynamicCSS.js.map

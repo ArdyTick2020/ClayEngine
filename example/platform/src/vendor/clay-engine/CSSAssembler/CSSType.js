@@ -33,3 +33,4 @@ export var StyleItem;
     StyleItem["OTHER"] = "css-";
 })(StyleItem || (StyleItem = {}));
 export const inherit = 'inherit', initial = 'initial', unset = 'unset', revert = 'revert';
+//# sourceMappingURL=CSSType.js.map

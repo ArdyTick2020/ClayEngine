@@ -7,5 +7,6 @@ export { StyleBucket, styleBucket, getStyleText } from './core/StyleBucket.js';
 export { cssVar, keyframeRef, animation, transition } from './core/values.js';
 export { propertyNames } from './core/properties.js';
 export { FormatMixin, FormatMedia, FormatContainer } from './builders/Definitions.js';
-export { releaseStyle } from './core/lifetime.js';
+export { releaseStyle, isStyleReleased, setStyleDevWarnings, getStyleDevWarnings } from './core/lifetime.js';
 export { supportsStyle } from './core/support.js';
+//# sourceMappingURL=css_in_js.js.map

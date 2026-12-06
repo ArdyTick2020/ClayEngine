@@ -84,3 +84,4 @@ export function wrapped(name, args) {
     return { item: name === 'box' ? StyleItem.BOX : propertyInfo(name).item,
         value: ds.map(d => `${d.property}: ${d.value};`).join(' '), declarations: ds };
 }
+//# sourceMappingURL=declarations.js.map

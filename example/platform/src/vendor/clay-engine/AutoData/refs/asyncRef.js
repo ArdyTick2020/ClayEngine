@@ -1,5 +1,5 @@
 /* 异步竞态安全响应式引用（自动维护 loading 并丢弃过期请求结果） */
-import { defaultDataItem } from '../core/DataItem.js';
+import { defaultDataItem } from "../core/DataItem.js";
 export function asyncRef(initialValue) {
     const baseRef = defaultDataItem.handle(initialValue);
     const loading = defaultDataItem.handle(false);
@@ -43,3 +43,4 @@ export function asyncRef(initialValue) {
         }
     };
 }
+//# sourceMappingURL=asyncRef.js.map
