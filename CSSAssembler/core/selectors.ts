@@ -1,0 +1,48 @@
+import type { ChildOptions, Specificity } from '../CSSType.js';
+import { fields } from './config.js';
+import { ident } from './values.js';
+
+export interface Modifiers { readonly host: string; readonly element: string }
+export const plain: Modifiers = Object.freeze({ host: '', element: '' });
+export function normalizeSpec(spec: Specificity | undefined): Specificity | undefined {
+  if (spec === undefined) return undefined;
+  if (!Array.isArray(spec) || spec.length !== 4 || Array.from(spec).some(n => !Number.isInteger(n) || n < 0 || n > 64)) {
+    throw new RangeError('spec 应为四个 0..64 的整数 [inline, id, class, type]');
+  }
+  if (spec[0] !== 0) throw new RangeError('样式表无法制造内联样式权重，spec[0] 必须为 0');
+  return Object.freeze([spec[0], spec[1], spec[2], spec[3]]);
+}
+function attrSelector(raw: string): string {
+  let s = raw.trim();
+  if (s.startsWith('[') && s.endsWith(']')) s = s.slice(1, -1).trim();
+  // 一个属性存在/匹配选择器，例如 disabled 或 [data-state="on" i]。
+  const attr = /^[-_a-z][\w-]*(?:\s*(?:[~|^$*]?=)\s*(?:"[^"\\\n\r]*"|'[^'\\\n\r]*'|[-_a-z][\w-]*)(?:\s+[is])?)?$/i;
+  if (!attr.test(s) || /[<>\0]/.test(s)) throw new TypeError('pse_attr 应为单个属性选择器');
+  return `[${s}]`;
+}
+function pseudoClass(raw: string): string {
+  const s = raw.trim().replace(/^:/, '');
+  if (/^[-a-z][\w-]*$/i.test(s)) return ':' + s;
+  if (/^(?:nth-(?:last-)?(?:child|of-type))\(\s*(?:odd|even|[+-]?\d+|[+-]?\d*n(?:\s*[+-]\s*\d+)?)\s*\)$/i.test(s)) return ':' + s;
+  if (/^(?:lang|dir)\([-a-z0-9]+\)$/i.test(s)) return ':' + s;
+  throw new TypeError('pse_class 支持单个伪类名、nth-*、lang() 或 dir()');
+}
+export function modifiers(options: ChildOptions, spec?: Specificity): Modifiers {
+  fields(options, 'pse_elem pse_class pse_attr element modifier', 'children');
+  if (options.element !== undefined) ident(options.element, 'children.element');
+  if (options.modifier !== undefined) ident(options.modifier, 'children.modifier');
+  const host = (options.pse_attr === undefined ? '' : attrSelector(options.pse_attr)) +
+    (options.pse_class === undefined ? '' : pseudoClass(options.pse_class));
+  const element = options.pse_elem === undefined ? '' : '::' + ident(options.pse_elem.trim().replace(/^:{1,2}/, ''), 'pse_elem');
+  if (element && spec && spec[3] < 1) throw new RangeError('伪元素本身占一个 type 权重，spec[3] 至少为 1');
+  return { host, element };
+}
+/** 先把宿主及整个祖先路径归零，再用始终匹配的 :is(*, ...) 精确添加权重。
+ * 伪元素不允许放入 :where()，必须单独保留在选择器末尾。
+ */
+export function selector(path: readonly string[], leaf: string, mods: Modifiers, spec?: Specificity): string {
+  const host = [...path, `.${leaf}${mods.host}`].join(' ');
+  if (!spec) return host + mods.element;
+  return `:where(${host})` + ':is(*,#fs-weight)'.repeat(spec[1]) +
+    ':is(*,.fs-weight)'.repeat(spec[2]) + ':is(*,fs-weight)'.repeat(spec[3] - Number(!!mods.element)) + mods.element;
+}

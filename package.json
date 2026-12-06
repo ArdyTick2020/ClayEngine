@@ -1,0 +1,37 @@
+{
+  "name": "clay-engine",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "ClayEngine：AutoData 响应式数据、CSSAssembler 运行时样式与公共 IoC 能力",
+  "main": "./vendor/chunk-engine.js",
+  "module": "./vendor/chunk-engine.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./vendor/chunk-engine.js"
+    }
+  },
+  "files": [
+    "index.ts",
+    "index.d.ts",
+    "AutoData",
+    "CSSAssembler",
+    "common",
+    "WebDom",
+    "vendor"
+  ],
+  "scripts": {
+    "build": "npm run build:npm && npm run build:js && npm run build:ts",
+    "build:npm": "rollup -c",
+    "build:js": "node scripts/build.mjs js",
+    "build:ts": "node scripts/build.mjs ts",
+    "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('.target',{recursive:true,force:true}))\""
+  },
+  "devDependencies": {
+    "@rollup/plugin-terser": "^1.1.0",
+    "rollup": "^4.24.0",
+    "typescript": "^5.5.4"
+  }
+}
