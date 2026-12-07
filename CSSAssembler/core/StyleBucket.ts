@@ -6,7 +6,7 @@ import { cssValue, customProperty, ident } from './values.js';
 import { fields } from './config.js';
 import type { Definition, DefinitionKind } from './recipes.js';
 
-export interface RuleContext { path: readonly string[]; mods: Modifiers; spec: Specificity | undefined; id: Identity; part: string; at: string; order: number; rank: number }
+export interface RuleContext { path: readonly string[]; mods: Modifiers; spec: Specificity | undefined; id: Identity; part: string; at: readonly string[]; order: number; rank: number }
 export interface StyleBucketOptions {
   /** 仅为 0.1 源码兼容保留；BEM 无随机数。 */
   seed?: number;
@@ -33,7 +33,7 @@ export interface StyleSections {
 }
 
 interface Group {
-  at: string;
+  at: readonly string[];
   order: number;
   rank: number;
   body: string;
@@ -51,7 +51,7 @@ interface VarSlot extends Slot {
 const DEFAULT_MAX_VAR_HISTORY = 32;
 
 const compareGroup = (a: Group, b: Group): number =>
-  Number(!!a.at) - Number(!!b.at) || a.order - b.order || a.rank - b.rank;
+  Number(a.at.length > 0) - Number(b.at.length > 0) || a.order - b.order || a.rank - b.rank;
 
 const variables = (text: string) => Array.from(text.matchAll(/\bvar\(\s*(--[-\w]+)/g), m => m[1]!);
 
@@ -75,7 +75,9 @@ function formatGroup(g: Group): string {
   const selectors: string[] = [];
   for (const a of g.aliases.values()) selectors.push(a.selector);
   const css = `${selectors.join(', ')} { ${g.body} }`;
-  return (g.css = g.at ? `${g.at} { ${css} }` : css);
+  let wrapped = css;
+  for (let i = g.at.length - 1; i >= 0; i--) wrapped = `${g.at[i]} { ${wrapped} }`;
+  return (g.css = wrapped);
 }
 
 export class StyleBucket {

@@ -25,7 +25,13 @@ export declare class StyleChain extends Writer {
     mixin(r: string | RecipeRef<'mixin'>): this;
     /** @deprecated 旧调用兼容；新代码使用 mixin()。 */
     $include(r: string | RecipeRef<'mixin'>): this;
+    media(r: string | RecipeRef<'media'>): this;
+    containerRule(r: string | RecipeRef<'container'>): this;
+    mediaContainer(r: string | RecipeRef<'media-container'>): this;
+    supports(r: string | RecipeRef<'supports'>): this;
+    /** @deprecated 新代码使用 media()。 */
     $media(r: string | RecipeRef<'media'>): this;
+    /** @deprecated 新代码使用 container()。 */
     $container(r: string | RecipeRef<'container'>): this;
     children(options?: ChildOptions): StyleChain;
     children(build: (child: StyleChain) => void): StyleChain;

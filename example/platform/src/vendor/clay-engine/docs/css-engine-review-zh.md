@@ -10,13 +10,13 @@
 | `.display(...).display(...)` | `core/declarations.ts` → `builders/FormatStyle.ts` → `core/StyleBucket.ts` | 原编译器先按属性 Map 覆盖，丢掉 `display:-webkit-box; display:-ms-flexbox; display:flex` 回退序列 | 已调整编译输入为按属性+值去重，并在同属性冲突类名时追加值指纹，使各声明以原顺序输出 |
 | `FormatMixin(...).format()` / `$include(...)` | `builders/Definitions.ts`、`FormatStyle.ts` | 示例仍出现 `$include`；任务说明称 `$` API 已淘汰，但该示例和说明相互矛盾 | 新增 `.mixin(ref)`；暂留 `$include` 兼容入口，不要求新调用继续使用 `$` |
 | `cssVar(name, fallback)` 作为声明值 | `core/values.ts`、`CSSType.ts` | 已有结构化 `CSSVariableRef`，最终由原生浏览器解析继承/回退；桶变量注册和变量引用是不同功能 | 保留，不改为字符串替换系统 |
-| `FormatMedia` / `FormatContainer` 分支 | `builders/Definitions.ts`、`core/conditions.ts` | 已经是条件 Rule/Recipe 结构；混合 Media 与 Container 的 `FormatMediaContainer` 在示例 test3 中未导入、也未定义 | 不假定其语义，不创建全局副作用 API；需要示例作者澄清混合条件的目标输出 |
+| `FormatMedia` / `FormatContainer` 分支 | `builders/Definitions.ts`、`core/conditions.ts` | 已经是条件 Rule/Recipe 结构；组合条件需要明确两个条件各自归属 | 新增 `FormatMediaContainer()`，`when` 显式拆分 `media`、`container` 和可选 `containerName`，编译为嵌套原生 at-rule；同时新增 `.media()`、`.containerRule()`、`.mediaContainer()` 调用 |
 | `FormatKeyframe`、`animation()`、`transition()` | `builders/FormatKeyframe.ts`、`core/values.ts` | 已有独立关键帧资源、声明引用和生命周期计数；Animation shorthand 的名字解析采用保守策略，可能暂时多保留同名帧 | 保留现有结构；需后续补充复杂 shorthand/browser computed-style 用例 |
 | `test4.js` 的 `CssVar` / `CssMixin` / `CssCalc` 与 `Math.min()` | 远端 `.example/CSSAssemble/test4.js` | 文件带未导入的 TS 类型及未导入标识符，不能作为可执行 JS；`Math.min()` 无参数返回 `Infinity`，并非 CSS `min()` 表达式 | 报告为示例缺陷，不通过改 DSL 伪装成可执行用法 |
 
 ## 2. 现有架构与责任边界
 
-- **Builder / DSL**：`FormatStyle`、`FormatMixin`、`FormatMedia`、`FormatContainer` 与 `FormatKeyframe` 提供链式写入；`Writer` 通过共享 setter 表把 API 参数转成 `Declaration`。设计意图是类型化快捷调用，而不是接受整份任意 CSS。
+- **Builder / DSL**：`FormatStyle`、`FormatMixin`、`FormatMedia`、`FormatContainer`、`FormatMediaContainer`、`FormatSupports` 与 `FormatKeyframe` 提供链式写入；`Writer` 通过共享 setter 表把 API 参数转成 `Declaration`。设计意图是类型化快捷调用，而不是接受整份任意 CSS。
 - **结构表示**：普通声明使用 `{item, property, value, frame?}`；Recipe/Query 引用作为 `Step`；Style 的嵌套关系由 `Node.children` 保存。声明目前是“值字符串化后的结构体”，并非完整的 CSS Value AST；Selector 也仍主要由受校验的片段构造。
 - **编译**：`FormatStyle.compile()` 展开 Recipe、检测引用循环、按条件和顺序分组、调用 `canonical()` 归一化后注册原子类。`canonical()` 用属性冲突通道避免部分 shorthand/longhand 乱序，但不是完整 CSS 属性语义数据库，也不做所有声明的等价判定。
 - **运行时**：`StyleBucket` 负责规则/变量/帧资源、引用计数、去重与缓存；`StyleLoader` 将 Bucket 内容同步至文档。此前已实现可选多个 bucket、多文档挂载及 `sharedVars`，因此“全局唯一 Style 节点”应作为统一管理器策略理解，而不是把当前所有独立 bucket 无条件拼成一个节点：任意销毁一个 bucket 不得误删其他 bucket 的资源。
@@ -28,8 +28,8 @@
 | 多声明、fallback、顺序 | Declaration → canonical 排序 → atom；旧 `Map(property)` 覆盖 fallback | 修复明确的同属性丢声明问题；不同值拥有不同原子类，级联顺序按 Builder 写入顺序保留 |
 | 属性验证/元数据 | `core/properties.ts` 有方法/属性表；`declarations.ts` 对少数属性验证 | 不足以覆盖每个属性值语法、继承性、单位和浏览器支持；继续维护完整 CSS 元数据表成本高，应逐步按真实问题扩展而非一次性重写 |
 | CSS 变量 | `cssVar()` 生成引用对象；Bucket 有作用域历史、引用计数和去重 | 引用由浏览器级联求值；当前变量依赖扫描为保守正则，不能视为完整 CSS 解析器，也不应擅自展开 `var()` |
-| CSS 函数 | `cssValue` 支持受括号/引号检查的 CSS 值文本及 var 引用；浏览器解释函数 | 尚无通用 Value AST；calc/min/max/clamp 等只作为合法 CSS 值通过。任意表达式计算不应由运行时模仿浏览器 |
-| Selectors / pseudo / attribute | `children()`、受限属性选择器和伪类解析、路径串接 | 可表达示例列出的常见选择器；不支持完整 selector list、`:is/:where/:not/:has` 参数 AST、兄弟组合器和 parent selector 引用 |
+| CSS 函数 | `cssValue` 支持受括号/引号检查的 CSS 值文本及 var 引用；浏览器解释函数 | 新增 `cssCalc()`，将算术子集解析为 literal/group/binary AST 并序列化为原生 calc()；单位可兼容性仍留给浏览器。其他 CSS 函数依旧可通过 CSSValue 文本直接使用，尚无全面统一函数 AST |
+| Selectors / pseudo / attribute | `children()`、受限属性选择器和伪类解析、路径串接 | 已为 children 增加 descendant/child/adjacent/sibling combinator，支持 `:is/:where/:not/:has()` 函数伪类；仍非完整 selector AST，参数列表只做边界校验，尚不做完整 specificity 推导及 parent selector 展开 |
 | Specificity | `spec` 生成 `:where()` + `:is()` 权重修饰 | 它是显式权重调整机制，不是从 Selector AST 自动计算；功能较特殊，需真实浏览器 computed style 验证 |
 | Cascade / inheritance | 依赖浏览器原生 Cascade；CSS custom properties 和 wide keywords 使用原生 CSS | 不把子级所有属性复制给子节点；CSS 层级、origin、specificity、source order 不由 bucket 的排序算法替代 |
 | Vendor prefix | properties 有少量兼容字段/别名，Builder 保留原始声明 | 没有目标浏览器驱动的自动 prefix 阶段；不引入依赖，不声称支持完整自动前缀 |
@@ -43,7 +43,11 @@
 
 1. `FormatStyle.compile()` 不再以 `property` 作为唯一 Map key；现在只合并完全相同的 `(at, property, value)` 声明，保留 fallback 次序。
 2. `StyleBucket.atom()` 遇到同一规则中重复属性值时，为冲突类名追加内容指纹；声明被分别输出为具备正确 source order 的 CSS 规则。
-3. 为示例中的 Mixins 新增 `.mixin(ref)`；原 `$include` 保留作兼容调用。新增 `variable(name,value)` 对应桶级变量注册，`$declVar` 仍保留为已弃用兼容入口；新代码应优先使用 `cssVar()` 引用。
+3. 为 Mixins 新增 `.mixin(ref)`；原 `$include` 保留作兼容调用。新增 `variable(name,value)` 对应桶级变量注册，`$declVar` 仍保留为已弃用兼容入口。
+4. 新增 `cssCalc()` 算术表达式解析器及 `CSSCalcNode`，覆盖常见数字/单位、括号与四则运算；表达式类型/单位兼容仍交由浏览器的 CSS Typed Value 求值。
+5. `children({ combinator })` 支持后代、子代、相邻兄弟、一般兄弟；函数伪类增加 `:is/:where/:not/:has()` 的平衡括号及注入边界检查。
+6. 新增 `FormatSupports()`，条件使用属性/值元组与 all/any/not 结构；新增 `FormatMediaContainer()`，组合时显式分别提供 media/container 条件，按原生嵌套 at-rule 输出。
+7. 将远端示例整理为本地可执行版本 `.example/CSSAssemble/test1.js`–`test4.js`，修正缺失 import、TS 伪装 JS、`Math.min()` 被误当 CSS 的用法；保留原有 builder 风格。
 
 ## 5. 外部证据与现实问题
 
@@ -54,6 +58,6 @@
 
 ## 6. 验证与限制
 
-已在保留测试目录期间执行：`npx tsc --noEmit`、`npm run build` 和 `npm test`（62 项通过）。针对本轮 fallback 修复，构建产物生成的 CSS 包含三个独立的 `display` 声明，顺序为 `-webkit-box`、`-ms-flexbox`、`flex`；新增 `.mixin()` 实际调用也已在 Node 构建产物中验证。
+已在删除根 `tests/` 目录前执行：`npx tsc --noEmit`、`npm run build` 和 `npm test`（62 项通过）。随后执行 `npm run verify:css-examples`：构建成功，断言 fallback 顺序、选择器组合符、嵌套 Media/Container、`@supports` 和 calc AST 均通过；并实际运行 `.example/CSSAssemble/test1.js`–`test4.js` 全部成功。
 
-这些验证仅证明源代码/生成字符串在上述输入下保持内容与顺序。没有 Chromium、Firefox、Safari 等真实浏览器，未验证 computed style、实际 fallback 选择、层叠结果或版本差异。当前远端示例中 `test3.js` 的 `FormatMediaContainer` 未导入，`test4.js` 本身包含类型语法和未定义标识符；两者不能作为完整可执行示例集。
+这些验证仅证明 Node 中生成的 CSS 文本及结构符合断言。没有 Chromium、Firefox、Safari 等真实浏览器，未验证 computed style、实际 fallback 选择、浏览器对复杂选择器的解析、Layer Cascade 或版本差异。`@layer`、`@font-face`、`@property`、完整 CSS nesting、通用 CSS Value AST/单位推导和 Selector specificity 自动推导仍待实现。

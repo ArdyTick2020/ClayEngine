@@ -4,7 +4,7 @@ import { StyleScope, owned } from './lifetime.js';
 import { cssValue, customProperty, ident } from './values.js';
 import { fields } from './config.js';
 const DEFAULT_MAX_VAR_HISTORY = 32;
-const compareGroup = (a, b) => Number(!!a.at) - Number(!!b.at) || a.order - b.order || a.rank - b.rank;
+const compareGroup = (a, b) => Number(a.at.length > 0) - Number(b.at.length > 0) || a.order - b.order || a.rank - b.rank;
 const variables = (text) => Array.from(text.matchAll(/\bvar\(\s*(--[-\w]+)/g), m => m[1]);
 // 原生 animation 简写：忽略时长/函数，对可作动画名的标识符保守保活。
 // 可能多保留同名 easing 的定义直到这条声明释放，但不会提前删除一个仍在播放的动画。
@@ -44,7 +44,10 @@ function formatGroup(g) {
     for (const a of g.aliases.values())
         selectors.push(a.selector);
     const css = `${selectors.join(', ')} { ${g.body} }`;
-    return (g.css = g.at ? `${g.at} { ${css} }` : css);
+    let wrapped = css;
+    for (let i = g.at.length - 1; i >= 0; i--)
+        wrapped = `${g.at[i]} { ${wrapped} }`;
+    return (g.css = wrapped);
 }
 export class StyleBucket {
     static #instance;

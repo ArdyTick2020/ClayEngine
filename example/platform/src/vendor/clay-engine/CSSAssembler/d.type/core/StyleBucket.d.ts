@@ -9,7 +9,7 @@ export interface RuleContext {
     spec: Specificity | undefined;
     id: Identity;
     part: string;
-    at: string;
+    at: readonly string[];
     order: number;
     rank: number;
 }

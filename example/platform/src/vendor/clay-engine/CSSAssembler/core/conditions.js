@@ -1,4 +1,5 @@
 import { fields, lengthRE } from './config.js';
+import { cssValue } from './values.js';
 const media = { cssWindowWidth: 'width', cssWindowHeight: 'height', deviceDpi: 'resolution', dpi: 'resolution', devicePixelRatio: 'resolution', aspectRatio: 'aspect-ratio', orientation: 'orientation', colorScheme: 'prefers-color-scheme', reducedMotion: 'prefers-reduced-motion', pointer: 'pointer', hover: 'hover', colorGamut: 'color-gamut' };
 const container = { clientWidth: 'width', clientHeight: 'height', cssContainerWidth: 'width', cssContainerHeight: 'height', inlineSize: 'inline-size', blockSize: 'block-size', aspectRatio: 'aspect-ratio', orientation: 'orientation' };
 const enums = { orientation: /^(landscape|portrait)$/, 'prefers-color-scheme': /^(light|dark)$/, 'prefers-reduced-motion': /^(reduce|no-preference)$/, pointer: /^(none|coarse|fine)$/, hover: /^(none|hover)$/, 'color-gamut': /^(srgb|p3|rec2020)$/ };
@@ -44,5 +45,24 @@ export function condition(kind, expr) {
             throw new TypeError(`${field} 需要非负长度，如 768px / 48em`);
     }
     return `(${feature} ${op} ${v})`;
+}
+/** Structured @supports declaration tests with nested Boolean conditions. */
+export function supportsCondition(expr) {
+    if (!Array.isArray(expr)) {
+        fields(expr, 'all any not', 'supports.when');
+        const keys = Object.keys(expr);
+        if (keys.length !== 1)
+            throw new TypeError('@supports 条件需要一个逻辑运算');
+        if ('not' in expr)
+            return `(not ${supportsCondition(expr.not)})`;
+        const isAll = 'all' in expr, parts = isAll ? expr.all : expr.any;
+        if (!Array.isArray(parts) || parts.length === 0)
+            throw new TypeError('@supports 逻辑条件不能为空');
+        return '(' + parts.map(supportsCondition).join(isAll ? ' and ' : ' or ') + ')';
+    }
+    if (expr.length !== 2 || typeof expr[0] !== 'string' || !/^--[-\w]+$|^-?[a-z][a-z\d-]*$/i.test(expr[0]))
+        throw new TypeError('@supports 需要 [property, value]');
+    const value = cssValue(expr[1]);
+    return `(${expr[0]}: ${value})`;
 }
 //# sourceMappingURL=conditions.js.map

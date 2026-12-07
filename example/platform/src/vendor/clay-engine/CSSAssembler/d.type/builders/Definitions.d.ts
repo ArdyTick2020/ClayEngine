@@ -1,6 +1,6 @@
 import { Writer } from '../core/writer.js';
 import type { StyleSetters } from '../core/properties.js';
-import { type Condition, type MediaFeature, type ContainerFeature } from '../core/conditions.js';
+import { type Condition, type MediaFeature, type ContainerFeature, type SupportsCondition } from '../core/conditions.js';
 import { StyleBucket } from '../core/StyleBucket.js';
 import type { DefinitionKind, RecipeRef, Step } from '../core/recipes.js';
 import type { Owned } from '../core/lifetime.js';
@@ -32,6 +32,23 @@ export interface QueryBranch<F extends string> {
     when: Condition<F> | null;
     style: (format: () => RecipeWriter) => void;
 }
+export interface MediaContainerCondition {
+    media?: Condition<MediaFeature> | null;
+    container?: Condition<ContainerFeature> | null;
+    containerName?: string;
+}
+export interface MediaContainerBranch {
+    when: MediaContainerCondition;
+    style: (format: () => RecipeWriter) => void;
+}
+export interface SupportsBranch {
+    when: SupportsCondition;
+    style: (format: () => RecipeWriter) => void;
+}
 export declare function FormatMedia(id: string, branches: readonly QueryBranch<MediaFeature>[], options?: DefinitionOptions): Owned<RecipeRef<"media">>;
 export declare function FormatContainer(id: string, branches: readonly QueryBranch<ContainerFeature>[], options?: DefinitionOptions): Owned<RecipeRef<"container">>;
+/** Compose native @media and @container conditions; each branch must specify at least one condition. */
+export declare function FormatMediaContainer(id: string, branches: readonly MediaContainerBranch[], options?: DefinitionOptions): Owned<RecipeRef<'media-container'>>;
+/** Register an @supports query from structured property/value predicates. */
+export declare function FormatSupports(id: string, branches: readonly SupportsBranch[], options?: DefinitionOptions): Owned<RecipeRef<'supports'>>;
 export {};
