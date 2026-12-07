@@ -6,7 +6,7 @@ import { cssValue, customProperty, ident } from './values.js';
 import { fields } from './config.js';
 import type { Definition, DefinitionKind } from './recipes.js';
 
-export interface RuleContext { path: readonly string[]; mods: Modifiers; spec: Specificity | undefined; id: Identity; part: string; at: string; order: number; rank: number }
+export interface RuleContext { path: readonly string[]; mods: Modifiers; spec: Specificity | undefined; id: Identity; part: string; at: readonly string[]; order: number; rank: number }
 export interface StyleBucketOptions {
   /** 仅为 0.1 源码兼容保留；BEM 无随机数。 */
   seed?: number;
@@ -33,7 +33,7 @@ export interface StyleSections {
 }
 
 interface Group {
-  at: string;
+  at: readonly string[];
   order: number;
   rank: number;
   body: string;
@@ -51,7 +51,7 @@ interface VarSlot extends Slot {
 const DEFAULT_MAX_VAR_HISTORY = 32;
 
 const compareGroup = (a: Group, b: Group): number =>
-  Number(!!a.at) - Number(!!b.at) || a.order - b.order || a.rank - b.rank;
+  Number(a.at.length > 0) - Number(b.at.length > 0) || a.order - b.order || a.rank - b.rank;
 
 const variables = (text: string) => Array.from(text.matchAll(/\bvar\(\s*(--[-\w]+)/g), m => m[1]!);
 
@@ -75,7 +75,9 @@ function formatGroup(g: Group): string {
   const selectors: string[] = [];
   for (const a of g.aliases.values()) selectors.push(a.selector);
   const css = `${selectors.join(', ')} { ${g.body} }`;
-  return (g.css = g.at ? `${g.at} { ${css} }` : css);
+  let wrapped = css;
+  for (let i = g.at.length - 1; i >= 0; i--) wrapped = `${g.at[i]} { ${wrapped} }`;
+  return (g.css = wrapped);
 }
 
 export class StyleBucket {
@@ -243,9 +245,15 @@ export class StyleBucket {
     let g = this.#groups.get(key);
     const cached = g?.aliases.get(label);
     if (cached) { this.#keep(cached); return cached.name; }
-    const name = bem(c.id, c.part, d);
+    const baseName = bem(c.id, c.part, d);
+    // 通常每个属性在一棵样式树中仅有一个原子类。CSS 回退声明允许同属性多次出现，
+    // 此时为后续不同声明追加内容指纹，保留全部声明且避免类名覆盖。
+    let name = baseName;
     if (this.#names.has(name) && this.#names.get(name) !== key) {
-      throw new Error(`BEM 名称冲突 ${name}：请检查显式的 element 名和选择器`);
+      name = `${baseName}-${fingerprint(`${d.property}\\0${d.value}`)}`;
+      if (this.#names.has(name) && this.#names.get(name) !== key) {
+        throw new Error(`BEM 名称冲突 ${name}：请检查显式的 element 名和选择器`);
+      }
     }
     if (!g) {
       g = { at: c.at, order: c.order, rank: c.rank, body: `${d.property}: ${d.value};`, aliases: new Map(), css: undefined };
@@ -404,6 +412,15 @@ export class StyleBucket {
   registerKeyframes(name: string, rule: string): void {
     const r = this.#frameSlot(name);
     if (r.text && r.text !== rule) throw new Error(`关键帧 ${name} 已定义，不能用不同内容覆盖`);
+    this.#keep(r);
+    if (!r.text) { r.text = rule; this.#markFramesChanged(); }
+  }
+
+  /** Register a globally-scoped at-rule resource using the same refcounted lifecycle as keyframes. */
+  registerGlobalRule(key: string, rule: string): void {
+    const slotKey = `@global:${key}`;
+    const r = this.#frameSlot(slotKey);
+    if (r.text && r.text !== rule) throw new Error(`全局 CSS 规则 ${key} 已定义且内容不同`);
     this.#keep(r);
     if (!r.text) { r.text = rule; this.#markFramesChanged(); }
   }
@@ -573,11 +590,13 @@ export class StyleBucket {
   }
 
   stats() {
+    const globalRules = Array.from(this.#frames.keys()).filter((key) => key.startsWith('@global:')).length;
     return {
       rules: this.#groups.size,
       classes: this.#names.size,
       variables: this.#vars.size,
-      frames: this.#frames.size,
+      frames: this.#frames.size - globalRules,
+      globalRules,
       definitions: this.#defs.size,
     };
   }

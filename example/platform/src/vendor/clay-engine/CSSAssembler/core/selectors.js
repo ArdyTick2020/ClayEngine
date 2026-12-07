@@ -29,10 +29,40 @@ function pseudoClass(raw) {
         return ':' + s;
     if (/^(?:lang|dir)\([-a-z0-9]+\)$/i.test(s))
         return ':' + s;
-    throw new TypeError('pse_class 支持单个伪类名、nth-*、lang() 或 dir()');
+    const functional = /^(is|where|not|has)\((.+)\)$/i.exec(s);
+    if (functional) {
+        const body = functional[2].trim();
+        let depth = 0, quote = '';
+        for (let i = 0; i < body.length; i++) {
+            const ch = body[i];
+            if (quote) {
+                if (ch === '\\')
+                    i++;
+                else if (ch === quote)
+                    quote = '';
+                continue;
+            }
+            if (ch === '"' || ch === "'") {
+                quote = ch;
+                continue;
+            }
+            if (ch === '(' || ch === '[')
+                depth++;
+            else if (ch === ')' || ch === ']') {
+                if (--depth < 0)
+                    throw new TypeError('函数伪类选择器括号不匹配');
+            }
+            else if (/[{};<>]/.test(ch))
+                throw new TypeError('函数伪类仅接受选择器列表');
+        }
+        if (quote || depth !== 0)
+            throw new TypeError('函数伪类选择器括号或引号不匹配');
+        return ':' + functional[1] + '(' + body + ')';
+    }
+    throw new TypeError('pse_class 支持单个伪类名、nth-*、lang/dir() 和 is/where/not/has()');
 }
 export function modifiers(options, spec) {
-    fields(options, 'pse_elem pse_class pse_attr element modifier', 'children');
+    fields(options, 'pse_elem pse_class pse_attr element modifier combinator', 'children');
     if (options.element !== undefined)
         ident(options.element, 'children.element');
     if (options.modifier !== undefined)

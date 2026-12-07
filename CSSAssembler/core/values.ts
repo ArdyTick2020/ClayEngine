@@ -46,7 +46,7 @@ export function cssValue(value: unknown): string {
     if (!Number.isFinite(value)) throw new RangeError('CSS 数值必须有限');
     return String(value);
   }
-  return checkedText(record(value) && value.kind === 'var' ? value.css : value);
+  return checkedText(record(value) && (value.kind === 'var' || value.kind === 'calc') ? value.css : value);
 }
 export function cssVar(name: string, fallback?: CSSValue): CSSVariableRef {
   const key = customProperty(name);

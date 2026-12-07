@@ -9,7 +9,7 @@ export interface RuleContext {
     spec: Specificity | undefined;
     id: Identity;
     part: string;
-    at: string;
+    at: readonly string[];
     order: number;
     rank: number;
 }
@@ -70,6 +70,8 @@ export declare class StyleBucket {
     /** 返回当前所有有效 CSS 变量的快照（用于多桶共享 :root 合并）。 */
     getVarsSnapshot(): ReadonlyArray<readonly [string, string]>;
     registerKeyframes(name: string, rule: string): void;
+    /** Register a globally-scoped at-rule resource using the same refcounted lifecycle as keyframes. */
+    registerGlobalRule(key: string, rule: string): void;
     define(kind: DefinitionKind, name: string, data: Definition): void;
     lookup(kind: DefinitionKind, name: string): Definition;
     batch<T>(work: () => T): T;
@@ -84,6 +86,7 @@ export declare class StyleBucket {
         classes: number;
         variables: number;
         frames: number;
+        globalRules: number;
         definitions: number;
     };
     clear(): void;

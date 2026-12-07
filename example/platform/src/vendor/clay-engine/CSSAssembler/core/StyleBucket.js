@@ -4,7 +4,7 @@ import { StyleScope, owned } from './lifetime.js';
 import { cssValue, customProperty, ident } from './values.js';
 import { fields } from './config.js';
 const DEFAULT_MAX_VAR_HISTORY = 32;
-const compareGroup = (a, b) => Number(!!a.at) - Number(!!b.at) || a.order - b.order || a.rank - b.rank;
+const compareGroup = (a, b) => Number(a.at.length > 0) - Number(b.at.length > 0) || a.order - b.order || a.rank - b.rank;
 const variables = (text) => Array.from(text.matchAll(/\bvar\(\s*(--[-\w]+)/g), m => m[1]);
 // 原生 animation 简写：忽略时长/函数，对可作动画名的标识符保守保活。
 // 可能多保留同名 easing 的定义直到这条声明释放，但不会提前删除一个仍在播放的动画。
@@ -44,7 +44,10 @@ function formatGroup(g) {
     for (const a of g.aliases.values())
         selectors.push(a.selector);
     const css = `${selectors.join(', ')} { ${g.body} }`;
-    return (g.css = g.at ? `${g.at} { ${css} }` : css);
+    let wrapped = css;
+    for (let i = g.at.length - 1; i >= 0; i--)
+        wrapped = `${g.at[i]} { ${wrapped} }`;
+    return (g.css = wrapped);
 }
 export class StyleBucket {
     static #instance;
@@ -218,9 +221,15 @@ export class StyleBucket {
             this.#keep(cached);
             return cached.name;
         }
-        const name = bem(c.id, c.part, d);
+        const baseName = bem(c.id, c.part, d);
+        // 通常每个属性在一棵样式树中仅有一个原子类。CSS 回退声明允许同属性多次出现，
+        // 此时为后续不同声明追加内容指纹，保留全部声明且避免类名覆盖。
+        let name = baseName;
         if (this.#names.has(name) && this.#names.get(name) !== key) {
-            throw new Error(`BEM 名称冲突 ${name}：请检查显式的 element 名和选择器`);
+            name = `${baseName}-${fingerprint(`${d.property}\\0${d.value}`)}`;
+            if (this.#names.has(name) && this.#names.get(name) !== key) {
+                throw new Error(`BEM 名称冲突 ${name}：请检查显式的 element 名和选择器`);
+            }
         }
         if (!g) {
             g = { at: c.at, order: c.order, rank: c.rank, body: `${d.property}: ${d.value};`, aliases: new Map(), css: undefined };
@@ -392,6 +401,18 @@ export class StyleBucket {
         const r = this.#frameSlot(name);
         if (r.text && r.text !== rule)
             throw new Error(`关键帧 ${name} 已定义，不能用不同内容覆盖`);
+        this.#keep(r);
+        if (!r.text) {
+            r.text = rule;
+            this.#markFramesChanged();
+        }
+    }
+    /** Register a globally-scoped at-rule resource using the same refcounted lifecycle as keyframes. */
+    registerGlobalRule(key, rule) {
+        const slotKey = `@global:${key}`;
+        const r = this.#frameSlot(slotKey);
+        if (r.text && r.text !== rule)
+            throw new Error(`全局 CSS 规则 ${key} 已定义且内容不同`);
         this.#keep(r);
         if (!r.text) {
             r.text = rule;
@@ -583,11 +604,13 @@ export class StyleBucket {
         return (this.#cachedHash = fingerprint(this.toCSS()));
     }
     stats() {
+        const globalRules = Array.from(this.#frames.keys()).filter((key) => key.startsWith('@global:')).length;
         return {
             rules: this.#groups.size,
             classes: this.#names.size,
             variables: this.#vars.size,
-            frames: this.#frames.size,
+            frames: this.#frames.size - globalRules,
+            globalRules,
             definitions: this.#defs.size,
         };
     }

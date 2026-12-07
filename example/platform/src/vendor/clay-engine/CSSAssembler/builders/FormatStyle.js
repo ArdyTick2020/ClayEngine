@@ -6,7 +6,7 @@ import { fields, token } from '../core/config.js';
 import { segment } from '../core/bem.js';
 import { canonical } from '../core/canonical.js';
 import { refName } from './Definitions.js';
-function node(mods, element = '', modifier = '') { return { mods, element, modifier, steps: [], children: [] }; }
+function node(mods, element = '', modifier = '', combinator = 'descendant') { return { mods, element, modifier, combinator, steps: [], children: [] }; }
 function compile(s) {
     // 先解析引用再写入；后写入的本地属性可以覆盖 mixin，循环/未知引用不会提交半棵树。
     const layers = new Map(), anchors = new Set();
@@ -20,7 +20,8 @@ function compile(s) {
                 if (++work > 100000)
                     throw new RangeError('单节点展开超过 100000 个步骤');
                 if ('property' in step) {
-                    const key = at + '\0' + step.property;
+                    // CSS 允许同一属性连续声明回退值；只去掉完全相同的声明，不能按 property 覆盖。
+                    const key = JSON.stringify(at) + '\0' + step.property + '\0' + step.value;
                     writes.delete(key);
                     writes.set(key, { at, label, order, d: step });
                 }
@@ -30,20 +31,21 @@ function compile(s) {
                         throw new Error(`循环引用 ${[...stack, key].join(' → ')}`);
                     stack.add(key);
                     for (const b of s.bucket.lookup(step.kind, step.name))
-                        expand(b.steps, b.at || at, b.label || label, b.at ? ++serial : order);
+                        expand(b.steps, [...at, ...b.at], b.label || label, b.at.length ? ++serial : order);
                     stack.delete(key);
                 }
             }
         }
-        expand(n.steps, '', '', 0);
+        expand(n.steps, [], '', 0);
         const byOrder = new Map();
         for (const { at, label, order, d } of writes.values()) {
             let g = byOrder.get(order);
             if (!g) {
-                g = { at, label, order, ds: new Map() };
+                g = { at, label, order, ds: [] };
                 byOrder.set(order, g);
             }
-            g.ds.set(d.property, d);
+            if (!g.ds.some(existing => existing.property === d.property && existing.value === d.value))
+                g.ds.push(d);
         }
         layers.set(n, [...byOrder.values()]);
         for (const c of n.children)
@@ -55,9 +57,9 @@ function compile(s) {
     const norm = new Map();
     function shape(n) {
         let serial = 0;
-        const groups = layers.get(n).sort((a, b) => a.order - b.order).map(g => ({ at: g.at, order: g.at ? ++serial : 0, rules: canonical(g.ds.values()) }));
+        const groups = layers.get(n).sort((a, b) => a.order - b.order).map(g => ({ at: g.at, order: g.at.length ? ++serial : 0, rules: canonical(g.ds.values()) }));
         norm.set(n, groups);
-        return [n.element, n.modifier, n.mods.host, n.mods.element, groups.map(g => [g.at, g.order, g.rules.map(({ d, rank }) => [rank, d.property, d.value])]), n.children.map(shape)];
+        return [n.element, n.modifier, n.combinator, n.mods.host, n.mods.element, groups.map(g => [g.at, g.order, g.rules.map(({ d, rank }) => [rank, d.property, d.value])]), n.children.map(shape)];
     }
     const shapeKey = shape(s.root);
     const id = { name: s.name, hash: populated ? s.bucket.identity(JSON.stringify(['fs3', s.spec ?? null, shapeKey])) : '' };
@@ -65,15 +67,23 @@ function compile(s) {
         s.bucket.setVar(k, v);
     function visit(n, path, parts) {
         const part = (parts.length ? '__' + parts.map(segment).join('__') : '') + (n.modifier ? '--' + segment(n.modifier) : '');
-        const ctx = { path, mods: n.mods, spec: s.spec, id, part, at: '', order: 0, rank: 0 };
+        const ctx = { path, mods: n.mods, spec: s.spec, id, part, at: [], order: 0, rank: 0 };
         const scope = anchors.has(n) ? s.bucket.scopeName(ctx) : '';
-        const classes = norm.get(n).flatMap(g => g.rules.map(({ d, rank }) => s.bucket.atom({ ...ctx, at: g.at, order: g.order, rank, part: part + (g.at ? '--q' + g.order : '') }, d))).sort();
+        const classes = norm.get(n).flatMap(g => g.rules.map(({ d, rank }) => s.bucket.atom({ ...ctx, at: g.at, order: g.order, rank, part: part + (g.at.length ? '--q' + g.order : '') }, d))).sort();
         if (scope)
             classes.unshift(scope);
         const next = scope ? [...path, `.${scope}${n.mods.host}`] : path;
         const used = new Set();
-        return { classes, children: n.children.map((c, i) => { const base = c.element || 'child' + (i + 1); let key = base, k = 1; while (used.has(key))
-                key = base + '-' + (++k); used.add(key); return visit(c, next, [...parts, key]); }) };
+        return { classes, children: n.children.map((c, i) => {
+                const base = c.element || 'child' + (i + 1);
+                let key = base, k = 1;
+                while (used.has(key))
+                    key = base + '-' + (++k);
+                used.add(key);
+                const relation = c.combinator === 'child' ? ' >' : c.combinator === 'adjacent' ? ' +' : c.combinator === 'sibling' ? ' ~' : '';
+                const childPath = scope ? [...path, `.${scope}${n.mods.host}${relation}`] : path;
+                return visit(c, childPath, [...parts, key]);
+            }) };
     }
     return visit(s.root, [], []);
 }
@@ -93,16 +103,32 @@ export class StyleChain extends Writer {
         return new StyleChain({ root, spec: normalizeSpec(options.spec), vars: new Map(), bucket: options.bucket ?? styleBucket,
             name: ident(options.name ?? 'style', 'BEM block') }, root, null);
     }
-    $declVar(name, value) { this.#s.vars.set(customProperty(name), cssValue(value)); return this; }
+    /** 注册桶级 CSS 自定义属性；引用请使用 cssVar()，让浏览器按原生级联解析。 */
+    variable(name, value) { this.#s.vars.set(customProperty(name), cssValue(value)); return this; }
+    /** @deprecated 旧调用兼容；新代码使用 variable() 或 cssVar()。 */
+    $declVar(name, value) { return this.variable(name, value); }
+    /** 组合一个已注册的 Mixin / RecipeRef。 */
+    mixin(r) { return this.#ref('mixin', r); }
     #ref(kind, ref) { this.#n.steps.push({ kind, name: refName(kind, ref) }); return this; }
-    $include(r) { return this.#ref('mixin', r); }
-    $media(r) { return this.#ref('media', r); }
-    $container(r) { return this.#ref('container', r); }
+    /** @deprecated 旧调用兼容；新代码使用 mixin()。 */
+    $include(r) { return this.mixin(r); }
+    media(r) { return this.#ref('media', r); }
+    containerRule(r) { return this.#ref('container', r); }
+    mediaContainer(r) { return this.#ref('media-container', r); }
+    supports(r) { return this.#ref('supports', r); }
+    layer(r) { return this.#ref('layer', r); }
+    /** @deprecated 新代码使用 media()。 */
+    $media(r) { return this.media(r); }
+    /** @deprecated 新代码使用 container()。 */
+    $container(r) { return this.containerRule(r); }
     children(options = {}, build) {
         if (this.#depth >= 128)
             throw new RangeError('children 嵌套深度最多 128');
         const opts = typeof options === 'function' ? {} : options, cb = typeof options === 'function' ? options : build;
-        const mods = modifiers(opts, this.#s.spec), n = node(mods, opts.element, opts.modifier ?? (opts.pse_class ?? opts.pse_elem ?? '').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-|-$/g, ''));
+        const combinator = opts.combinator ?? 'descendant';
+        if (!['descendant', 'child', 'adjacent', 'sibling'].includes(combinator))
+            throw new TypeError('children.combinator 必须为 descendant、child、adjacent 或 sibling');
+        const mods = modifiers(opts, this.#s.spec), n = node(mods, opts.element, opts.modifier ?? (opts.pse_class ?? opts.pse_elem ?? '').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-|-$/g, ''), combinator);
         this.#n.children.push(n);
         const child = new StyleChain(this.#s, n, this);
         if (!cb)

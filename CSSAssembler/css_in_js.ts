@@ -9,12 +9,13 @@ export type { DefineKeyframes, FrameStyle, KeyframeOptions } from './builders/Fo
 export { StyleBucket, styleBucket, getStyleText } from './core/StyleBucket.js';
 export type { StyleBucketOptions, SetVarOptions, StyleSections } from './core/StyleBucket.js';
 export { cssVar, keyframeRef, animation, transition } from './core/values.js';
+export { cssCalc } from './core/expressions.js';
 export { propertyNames } from './core/properties.js';
 export type { PropertyName, StyleSetters, SetterArgs } from './core/properties.js';
-export { FormatMixin, FormatMedia, FormatContainer } from './builders/Definitions.js';
-export type { DefinitionOptions, QueryBranch, MixinBuilder, RecipeWriter } from './builders/Definitions.js';
+export { FormatMixin, FormatMedia, FormatContainer, FormatMediaContainer, FormatSupports, FormatLayer, FormatFontFace, FormatProperty } from './builders/Definitions.js';
+export type { DefinitionOptions, QueryBranch, MediaContainerCondition, MediaContainerBranch, SupportsBranch, LayerStyle, FontFaceConfig, PropertyRegistration, MixinBuilder, RecipeWriter } from './builders/Definitions.js';
 export type { RecipeRef } from './core/recipes.js';
-export type { Condition, MediaFeature, ContainerFeature } from './core/conditions.js';
+export type { Condition, MediaFeature, ContainerFeature, SupportsCondition } from './core/conditions.js';
 export { releaseStyle, isStyleReleased, setStyleDevWarnings, getStyleDevWarnings } from './core/lifetime.js';
 export type { Owned, StyleScope } from './core/lifetime.js';
 

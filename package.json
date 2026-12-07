@@ -27,7 +27,7 @@
     "build:npm": "rollup -c",
     "build:js": "node scripts/build.mjs js",
     "build:ts": "node scripts/build.mjs ts",
-    "test": "node --test tests/*.test.mjs",
+    "verify:css-examples": "npm run build:js && node scripts/verify-css-examples.mjs",
     "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('.target',{recursive:true,force:true}))\""
   },
   "devDependencies": {

@@ -27,14 +27,15 @@ ClayEngine/
 ├── CompBuilder/             # 组件/节点纯描述构建器（见下方构建说明）
 ├── scripts/build.mjs        # 三形态构建脚本（npm / js / ts）
 ├── rollup.config.js         # npm 形态 Rollup 打包配置
-├── tests/                   # Node 原生 node:test 自动化测试套件（58 个用例）
+├── .example/CSSAssemble/    # 可直接运行的 CSSAssembler API 场景示例
+├── scripts/verify-css-examples.mjs # CSS 结构/顺序及 DSL 回归检查
 ├── docs/                    # 全模块使用文档
 └── example/                 # ClayMart 实战电商示例（Vue 3 前端 + NestJS 后端）
     ├── platform/            # Vue 3 + Vite + Element Plus + D3.js + ClayEngine JS 构建产物（零 .css）
     └── server/              # 独立 NestJS 10 后端（零 ClayEngine 依赖，resource/ JSON 持久化）
 ```
 
-> **说明**：`CompBuilder` 当前未列入 `tsconfig.json` 与 `scripts/build.mjs` 的 `TOP_DIRS`（原配置保留了 `WebDom` 占位），因此不随根入口自动打包，需按源码路径单独引用与类型检查；`Public/decstruct.ts` 与 `Public/perform.ts` 属于子路径模块，需通过子路径导入。
+> **说明**：根目录 `tests/` 已按工程整理要求移除；CSSAssembler 当前通过可执行示例与 `verify:css-examples` 脚本做针对性检查。示例/构建验证不能替代真实浏览器 computed-style 测试。
 
 ---
 
@@ -60,8 +61,11 @@ npm run build:ts    # → .target/clay-engine-ts/ （清洗后的 .ts 源码拷�
 # 清理构建产物
 npm run clean
 
-# 运行自动化测试（58 个用例）
-npm test
+# 运行 CSSAssembler 示例与结构检查（会先构建 JS 产物）
+npm run verify:css-examples
+
+# 运行完整 DSL 场景示例
+for file in .example/CSSAssemble/test{1,2,3,4}.js; do node "$file"; done
 ```
 
 ---

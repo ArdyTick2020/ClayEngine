@@ -15,10 +15,15 @@ export interface CSSVariableRef {
   readonly kind: 'var'; readonly name: string; readonly css: string;
   toString(): string;
 }
+export type CSSCalcNode =
+  | { readonly type: 'literal'; readonly value: string }
+  | { readonly type: 'group'; readonly child: CSSCalcNode }
+  | { readonly type: 'binary'; readonly op: '+' | '-' | '*' | '/'; readonly left: CSSCalcNode; readonly right: CSSCalcNode };
+export interface CSSCalcRef { readonly kind: 'calc'; readonly ast: CSSCalcNode; readonly css: string; toString(): string }
 export interface KeyframeRef { readonly kind: 'keyframe'; readonly name: string; toString(): string }
 export interface AnimationRef { readonly kind: 'animation'; readonly css: string; readonly name: string; toString(): string }
 export interface TransitionRef { readonly kind: 'transition'; readonly css: string; toString(): string }
-export type CSSValue = string | number | CSSVariableRef;
+export type CSSValue = string | number | CSSVariableRef | CSSCalcRef;
 
 export interface BackgroundConfig {
   color?: CSSValue; image?: CSSValue; position?: CSSValue; size?: CSSValue; repeat?: CSSValue;
@@ -43,7 +48,8 @@ export interface DynamicCSSWrap { item: StyleItem; value: string }
 export interface NormalizedCSSWrap extends DynamicCSSWrap { readonly declarations: readonly Declaration[] }
 
 export type Specificity = readonly [inline: number, ids: number, classes: number, types: number];
-export interface ChildOptions { element?: string; modifier?: string; pse_class?: string; pse_elem?: string; pse_attr?: string }
+export type SelectorCombinator = 'descendant' | 'child' | 'adjacent' | 'sibling';
+export interface ChildOptions { element?: string; modifier?: string; pse_class?: string; pse_elem?: string; pse_attr?: string; combinator?: SelectorCombinator }
 export interface ClassTree { classes: string[]; children: ClassTree[] }
 export interface AnimationConfig {
   name: string | KeyframeRef;

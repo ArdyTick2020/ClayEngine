@@ -1,3 +1,4 @@
+import type { CSSValue } from '../CSSType.js';
 declare const media: {
     readonly cssWindowWidth: "width";
     readonly cssWindowHeight: "height";
@@ -32,6 +33,15 @@ export type Condition<F extends string> = readonly [F, Compare, string | number]
 } | {
     not: Condition<F>;
 };
+export type SupportsCondition = readonly [property: string, value: CSSValue] | {
+    all: readonly SupportsCondition[];
+} | {
+    any: readonly SupportsCondition[];
+} | {
+    not: SupportsCondition;
+};
 /** 条件只转换为原生 CSS，绝不拿两个长度字符串做 JS 比较。 */
 export declare function condition(kind: 'media' | 'container', expr: Condition<string>): string;
+/** Structured @supports declaration tests with nested Boolean conditions. */
+export declare function supportsCondition(expr: SupportsCondition): string;
 export {};
