@@ -1,22 +1,34 @@
-import { FormatStyle, FormatMixin, FormatFontFace, FormatProperty, cssVar, cssCalc } from '../../.target/clay-engine-js/index.js';
+// 定义 CSS 变量
+const theme_color: CssVar = cssVar('primary', 'red');
+const style6 = FormatStyle()
+  .color(theme_color)
+  .format();
+console.log(style6);
 
-const primary = cssVar('primary', 'red');
-const face = FormatFontFace({ family: '"Clay Sans"', src: "url('/fonts/clay-sans.woff2') format('woff2')", display: 'swap' });
-const registered = FormatProperty('progress', { syntax: '"<percentage>"', inherits: false, initialValue: '0%' });
-const base = FormatMixin('positioned')
+// 定义一个可复用的样式
+const xxx_mixin: CssMixin = FormatMixin()
+  .width('100px')
+  .height('100px')
+  .display('block')
   .position('absolute')
   .top('10px')
   .left('10px')
   .format();
-const style = FormatStyle()
-  .variable('primary', '#b42318')
-  .color(primary)
-  .width(cssCalc('100% - 20px'))
-  .mixin(base)
+export const test6 = FormatStyle()
+  .mixin(xxx_mixin)
   .format();
+console.log(test6);
 
-console.log(style);
-style.release();
-base.release();
-face.release();
-registered.release();
+// 定义计算
+const calc_width: CssCalc = cssCalc('100px - 20px');
+const test7 = FormatStyle()
+  .width(calc_width)
+  .format();
+console.log(test7);
+
+// 取小和取大
+const test8 = FormatStyle()
+  .width(Math.min())
+  .height('100px')
+  .format();
+console.log(test8);
