@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "token": "cm_7c5f4f02c79f9d020d73ebe449773535de2d144c8d9954b6",
+    "userId": "user-alice",
+    "createdAt": "2026-12-06T08:38:51.302Z",
+    "expiresAt": "2026-12-13T08:38:51.302Z"
+  }
+]

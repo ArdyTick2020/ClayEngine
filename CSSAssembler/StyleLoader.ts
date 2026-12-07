@@ -223,7 +223,15 @@ function createSheetSync(element: HTMLStyleElement): ((rules: readonly string[],
   if (!sheet || typeof sheet.insertRule !== 'function' || typeof sheet.deleteRule !== 'function') {
     return null;
   }
-  let prevRules: string[] = [];
+  // 水合场景下 <style> 内已有服务端写入的规则，必须以现有 CSSOM 作为基线；
+  // 否则首次同步会从下标 0 重新 insertRule，把已有规则整体挤到后面，导致样式表翻倍。
+  let prevRules: string[];
+  try {
+    prevRules = Array.from(sheet.cssRules, (rule) => rule.cssText);
+  } catch {
+    // 无法读取 CSSOM（如跨源只读表）时放弃增量能力，由上层回退 textContent 同步
+    return null;
+  }
   return (nextRules: readonly string[], fallbackCss: string) => {
     // 若规则列表完全一致，跳过所有 CSSOM 操作
     if (prevRules.length === nextRules.length && prevRules.every((r, i) => r === nextRules[i])) return;
