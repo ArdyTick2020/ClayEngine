@@ -1,4 +1,4 @@
-import { FormatStyle, FormatMedia, FormatContainer, FormatMediaContainer, FormatSupports } from '../../.target/clay-engine-js/index.js';
+import { FormatStyle, FormatMedia, FormatContainer, FormatMediaContainer, FormatSupports, FormatLayer } from '../../.target/clay-engine-js/index.js';
 
 const media = FormatMedia('wide-screen', [{
   when: ['cssWindowWidth', '>=', 768],
@@ -20,12 +20,14 @@ const supports = FormatSupports('grid-support', [{
   when: ['display', 'grid'],
   style: format => format().gap('16px'),
 }]);
+const layer = FormatLayer('components', format => format().borderRadius('8px'));
 
 const style = FormatStyle()
   .media(media)
   .containerRule(container)
   .mediaContainer(combined)
   .supports(supports)
+  .layer(layer)
   .format();
 console.log(style);
 style.release();
@@ -33,3 +35,4 @@ media.release();
 container.release();
 combined.release();
 supports.release();
+layer.release();

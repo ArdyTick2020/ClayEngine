@@ -93,6 +93,7 @@ export class StyleChain extends Writer {
   containerRule(r:string|RecipeRef<'container'>):this { return this.#ref('container',r); }
   mediaContainer(r:string|RecipeRef<'media-container'>):this { return this.#ref('media-container',r); }
   supports(r:string|RecipeRef<'supports'>):this { return this.#ref('supports',r); }
+  layer(r:string|RecipeRef<'layer'>):this { return this.#ref('layer',r); }
   /** @deprecated 新代码使用 media()。 */
   $media(r:string|RecipeRef<'media'>):this { return this.media(r); }
   /** @deprecated 新代码使用 container()。 */

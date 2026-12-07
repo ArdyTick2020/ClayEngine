@@ -416,6 +416,15 @@ export class StyleBucket {
     if (!r.text) { r.text = rule; this.#markFramesChanged(); }
   }
 
+  /** Register a globally-scoped at-rule resource using the same refcounted lifecycle as keyframes. */
+  registerGlobalRule(key: string, rule: string): void {
+    const slotKey = `@global:${key}`;
+    const r = this.#frameSlot(slotKey);
+    if (r.text && r.text !== rule) throw new Error(`全局 CSS 规则 ${key} 已定义且内容不同`);
+    this.#keep(r);
+    if (!r.text) { r.text = rule; this.#markFramesChanged(); }
+  }
+
   define(kind: DefinitionKind, name: string, data: Definition): void {
     const key = kind + ':' + ident(name, kind), signature = JSON.stringify(data);
     let r = this.#defs.get(key);
@@ -581,11 +590,13 @@ export class StyleBucket {
   }
 
   stats() {
+    const globalRules = Array.from(this.#frames.keys()).filter((key) => key.startsWith('@global:')).length;
     return {
       rules: this.#groups.size,
       classes: this.#names.size,
       variables: this.#vars.size,
-      frames: this.#frames.size,
+      frames: this.#frames.size - globalRules,
+      globalRules,
       definitions: this.#defs.size,
     };
   }

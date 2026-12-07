@@ -29,6 +29,7 @@ export declare class StyleChain extends Writer {
     containerRule(r: string | RecipeRef<'container'>): this;
     mediaContainer(r: string | RecipeRef<'media-container'>): this;
     supports(r: string | RecipeRef<'supports'>): this;
+    layer(r: string | RecipeRef<'layer'>): this;
     /** @deprecated 新代码使用 media()。 */
     $media(r: string | RecipeRef<'media'>): this;
     /** @deprecated 新代码使用 container()。 */

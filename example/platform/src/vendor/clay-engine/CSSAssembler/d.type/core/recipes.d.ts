@@ -1,5 +1,5 @@
 import type { Declaration } from '../CSSType.js';
-export type DefinitionKind = 'mixin' | 'media' | 'container' | 'media-container' | 'supports';
+export type DefinitionKind = 'mixin' | 'media' | 'container' | 'media-container' | 'supports' | 'layer';
 export interface RecipeRef<K extends DefinitionKind = DefinitionKind> {
     readonly kind: K;
     readonly name: string;

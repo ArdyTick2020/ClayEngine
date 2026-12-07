@@ -45,10 +45,39 @@ export interface SupportsBranch {
     when: SupportsCondition;
     style: (format: () => RecipeWriter) => void;
 }
+export type LayerStyle = (format: () => RecipeWriter) => void;
+export interface FontFaceConfig {
+    family: string;
+    src: string;
+    style?: string;
+    weight?: string;
+    stretch?: string;
+    display?: 'auto' | 'block' | 'swap' | 'fallback' | 'optional';
+    unicodeRange?: string;
+    variant?: string;
+    featureSettings?: string;
+    variationSettings?: string;
+    sizeAdjust?: string;
+    ascentOverride?: string;
+    descentOverride?: string;
+    lineGapOverride?: string;
+}
+export interface PropertyRegistration {
+    syntax: string;
+    inherits: boolean;
+    initialValue?: string | number;
+}
 export declare function FormatMedia(id: string, branches: readonly QueryBranch<MediaFeature>[], options?: DefinitionOptions): Owned<RecipeRef<"media">>;
 export declare function FormatContainer(id: string, branches: readonly QueryBranch<ContainerFeature>[], options?: DefinitionOptions): Owned<RecipeRef<"container">>;
 /** Compose native @media and @container conditions; each branch must specify at least one condition. */
 export declare function FormatMediaContainer(id: string, branches: readonly MediaContainerBranch[], options?: DefinitionOptions): Owned<RecipeRef<'media-container'>>;
 /** Register an @supports query from structured property/value predicates. */
+export declare function FormatFontFace(config: FontFaceConfig, options?: DefinitionOptions): Owned<{
+    cssText: string;
+}>;
+export declare function FormatProperty(name: string, config: PropertyRegistration, options?: DefinitionOptions): Owned<{
+    cssText: string;
+}>;
+export declare function FormatLayer(name: string, style: LayerStyle, options?: DefinitionOptions): Owned<RecipeRef<'layer'>>;
 export declare function FormatSupports(id: string, branches: readonly SupportsBranch[], options?: DefinitionOptions): Owned<RecipeRef<'supports'>>;
 export {};

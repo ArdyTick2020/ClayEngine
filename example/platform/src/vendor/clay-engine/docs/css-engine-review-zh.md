@@ -36,7 +36,7 @@
 | Media / Container | 共用条件解析及 Recipe 展开，输出仍保持 `@media` / `@container` 差异 | 保留语义边界；规则组合/同条件合并需检查层级顺序和注册生命周期后再做 |
 | CSS nesting | Builder children 生成 descendant path | 不是完整原生 Nesting AST；目前不支持任意 `&` 组合和列表扩展 |
 | Keyframes / transitions | 独立 frames slot、Animation 引用计数、结构化 config helper | 已支持当前示例的常见帧形式；复杂合法关键帧范围及具体浏览器支持需 browser testing |
-| `@supports` / `@layer` / `@font-face` / `@property` | 当前 CSS DSL 未提供对应统一注册 API | 不以通用 raw-string 注入补齐。`@layer` 涉及级联优先级而不只是 wrapper，应作为单独设计工作；暂不实现以免伪造正确性 |
+| `@supports` / `@layer` / `@font-face` / `@property` | `FormatSupports()` 和 `FormatLayer()` 作为 Rule/Recipe 输出浏览器原生 at-rule；`FormatFontFace()` / `FormatProperty()` 注册全局资源并由 Bucket 显式引用计数清理 | Named Layer 的实际优先级仍由浏览器按层首次出现顺序处理；当前未提供跨模块 layer-order prelude 管理，调用方需稳定注册/加载顺序。字体重复 face 可并存；同一 @property 名称定义不一致会报错 |
 | 其他 at-rules | 无完整 at-rule AST | 逐项按语义评估，当前列为不支持，不作为“所有 CSS 特性”兼容引擎 |
 
 ## 4. 本轮代码调整
@@ -46,7 +46,7 @@
 3. 为 Mixins 新增 `.mixin(ref)`；原 `$include` 保留作兼容调用。新增 `variable(name,value)` 对应桶级变量注册，`$declVar` 仍保留为已弃用兼容入口。
 4. 新增 `cssCalc()` 算术表达式解析器及 `CSSCalcNode`，覆盖常见数字/单位、括号与四则运算；表达式类型/单位兼容仍交由浏览器的 CSS Typed Value 求值。
 5. `children({ combinator })` 支持后代、子代、相邻兄弟、一般兄弟；函数伪类增加 `:is/:where/:not/:has()` 的平衡括号及注入边界检查。
-6. 新增 `FormatSupports()`，条件使用属性/值元组与 all/any/not 结构；新增 `FormatMediaContainer()`，组合时显式分别提供 media/container 条件，按原生嵌套 at-rule 输出。
+6. 新增 `FormatSupports()`、`FormatMediaContainer()`、`FormatLayer()`，分别通过结构化条件和 Recipe 输出原生条件规则；`FormatFontFace()`、`FormatProperty()` 将字体和自定义属性登记为由 Bucket 生命周期管理的全局规则资源。
 7. 将远端示例整理为本地可执行版本 `.example/CSSAssemble/test1.js`–`test4.js`，修正缺失 import、TS 伪装 JS、`Math.min()` 被误当 CSS 的用法；保留原有 builder 风格。
 
 ## 5. 外部证据与现实问题
@@ -58,6 +58,6 @@
 
 ## 6. 验证与限制
 
-已在删除根 `tests/` 目录前执行：`npx tsc --noEmit`、`npm run build` 和 `npm test`（62 项通过）。随后执行 `npm run verify:css-examples`：构建成功，断言 fallback 顺序、选择器组合符、嵌套 Media/Container、`@supports` 和 calc AST 均通过；并实际运行 `.example/CSSAssemble/test1.js`–`test4.js` 全部成功。
+已在删除根 `tests/` 目录前执行：`npx tsc --noEmit`、`npm run build` 和 `npm test`（62 项通过）。随后执行 `npm run verify:css-examples`：构建成功，断言 fallback 顺序、选择器组合符、嵌套 Media/Container、`@supports`、`@layer` 和 calc AST 均通过；并实际运行 `.example/CSSAssemble/test1.js`–`test4.js` 全部成功。
 
 这些验证仅证明 Node 中生成的 CSS 文本及结构符合断言。没有 Chromium、Firefox、Safari 等真实浏览器，未验证 computed style、实际 fallback 选择、浏览器对复杂选择器的解析、Layer Cascade 或版本差异。`@layer`、`@font-face`、`@property`、完整 CSS nesting、通用 CSS Value AST/单位推导和 Selector specificity 自动推导仍待实现。

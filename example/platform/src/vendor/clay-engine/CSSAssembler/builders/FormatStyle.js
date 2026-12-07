@@ -116,6 +116,7 @@ export class StyleChain extends Writer {
     containerRule(r) { return this.#ref('container', r); }
     mediaContainer(r) { return this.#ref('media-container', r); }
     supports(r) { return this.#ref('supports', r); }
+    layer(r) { return this.#ref('layer', r); }
     /** @deprecated 新代码使用 media()。 */
     $media(r) { return this.media(r); }
     /** @deprecated 新代码使用 container()。 */

@@ -1,5 +1,6 @@
 import { Writer } from '../core/writer.js';
-import { ident } from '../core/values.js';
+import { customProperty, cssValue, ident } from '../core/values.js';
+import { fingerprint } from '../core/bem.js';
 import { fields } from '../core/config.js';
 import { condition, supportsCondition } from '../core/conditions.js';
 import { styleBucket } from '../core/StyleBucket.js';
@@ -90,6 +91,56 @@ export function FormatMediaContainer(id, branches, options = {}) {
     return bucket.own(() => { bucket.define('media-container', id, data); return { kind: 'media-container', name: id }; });
 }
 /** Register an @supports query from structured property/value predicates. */
+export function FormatFontFace(config, options = {}) {
+    fields(options, 'bucket', 'FormatFontFace');
+    fields(config, 'family src style weight stretch display unicodeRange variant featureSettings variationSettings sizeAdjust ascentOverride descentOverride lineGapOverride', 'FormatFontFace');
+    const descriptors = [
+        ['font-family', config.family], ['src', config.src], ['font-style', config.style], ['font-weight', config.weight],
+        ['font-stretch', config.stretch], ['font-display', config.display], ['unicode-range', config.unicodeRange],
+        ['font-variant', config.variant], ['font-feature-settings', config.featureSettings], ['font-variation-settings', config.variationSettings],
+        ['size-adjust', config.sizeAdjust], ['ascent-override', config.ascentOverride], ['descent-override', config.descentOverride], ['line-gap-override', config.lineGapOverride],
+    ];
+    if (typeof config.family !== 'string' || !config.family.trim() || typeof config.src !== 'string' || !config.src.trim())
+        throw new TypeError('FormatFontFace 需要 family 和 src');
+    if (config.display !== undefined && !['auto', 'block', 'swap', 'fallback', 'optional'].includes(config.display))
+        throw new TypeError('font-display 值无效');
+    const body = descriptors.filter((entry) => entry[1] !== undefined).map(([name, value]) => `  ${name}: ${cssValue(value)};`).join('\n');
+    const css = `@font-face {\n${body}\n}`;
+    const bucket = options.bucket ?? styleBucket;
+    return bucket.own(() => { bucket.registerGlobalRule(`font-face:${fingerprint(css)}`, css); return { cssText: css }; }, '@font-face');
+}
+export function FormatProperty(name, config, options = {}) {
+    fields(options, 'bucket', 'FormatProperty');
+    fields(config, 'syntax inherits initialValue', 'FormatProperty');
+    const property = customProperty(name);
+    if (typeof config.syntax !== 'string')
+        throw new TypeError('FormatProperty syntax 必须是 CSS quoted syntax，例如 "<color>"');
+    const syntax = cssValue(config.syntax).trim();
+    if (!/^(['"])(?:\*|[^'"]+)\1$/.test(syntax))
+        throw new TypeError('FormatProperty syntax 必须是 CSS quoted syntax，例如 "<color>"');
+    if (typeof config.inherits !== 'boolean')
+        throw new TypeError('FormatProperty inherits 必须是布尔值');
+    if (config.initialValue === undefined && syntax !== `"*"` && syntax !== `'*'`)
+        throw new TypeError('非通用 syntax 必须提供 initialValue');
+    const css = `@property ${property} {\n  syntax: ${syntax};\n  inherits: ${config.inherits};${config.initialValue === undefined ? '' : `\n  initial-value: ${cssValue(config.initialValue)};`}\n}`;
+    const bucket = options.bucket ?? styleBucket;
+    return bucket.own(() => { bucket.registerGlobalRule(`property:${property}`, css); return { cssText: css }; }, '@property');
+}
+export function FormatLayer(name, style, options = {}) {
+    fields(options, 'bucket', 'FormatLayer');
+    ident(name, 'layer name');
+    if (typeof style !== 'function')
+        throw new TypeError('FormatLayer 需要 style 回调');
+    const steps = [], writer = new RecipeWriter(steps);
+    style(() => writer);
+    const stableSteps = steps.slice();
+    const id = `layer-${fingerprint(JSON.stringify([name, stableSteps]))}`;
+    const bucket = options.bucket ?? styleBucket;
+    return bucket.own(() => {
+        bucket.define('layer', id, [{ at: [`@layer ${name}`], label: `layer-${name}`, steps: stableSteps }]);
+        return { kind: 'layer', name: id };
+    });
+}
 export function FormatSupports(id, branches, options = {}) {
     fields(options, 'bucket', 'FormatSupports');
     ident(id, 'supports');
