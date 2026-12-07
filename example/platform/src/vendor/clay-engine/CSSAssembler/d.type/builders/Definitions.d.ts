@@ -11,6 +11,8 @@ export declare function refName<K extends DefinitionKind>(kind: K, value: string
 declare class StepWriter extends Writer {
     protected readonly steps: Step[];
     constructor(steps: Step[]);
+    mixin(ref: string | RecipeRef<'mixin'>): this;
+    /** @deprecated 旧调用兼容；新代码使用 mixin()。 */
     $include(ref: string | RecipeRef<'mixin'>): this;
 }
 export interface RecipeWriter extends StyleSetters<RecipeWriter> {

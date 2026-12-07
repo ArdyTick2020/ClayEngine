@@ -243,9 +243,15 @@ export class StyleBucket {
     let g = this.#groups.get(key);
     const cached = g?.aliases.get(label);
     if (cached) { this.#keep(cached); return cached.name; }
-    const name = bem(c.id, c.part, d);
+    const baseName = bem(c.id, c.part, d);
+    // 通常每个属性在一棵样式树中仅有一个原子类。CSS 回退声明允许同属性多次出现，
+    // 此时为后续不同声明追加内容指纹，保留全部声明且避免类名覆盖。
+    let name = baseName;
     if (this.#names.has(name) && this.#names.get(name) !== key) {
-      throw new Error(`BEM 名称冲突 ${name}：请检查显式的 element 名和选择器`);
+      name = `${baseName}-${fingerprint(`${d.property}\\0${d.value}`)}`;
+      if (this.#names.has(name) && this.#names.get(name) !== key) {
+        throw new Error(`BEM 名称冲突 ${name}：请检查显式的 element 名和选择器`);
+      }
     }
     if (!g) {
       g = { at: c.at, order: c.order, rank: c.rank, body: `${d.property}: ${d.value};`, aliases: new Map(), css: undefined };

@@ -14,7 +14,9 @@ export function refName<K extends DefinitionKind>(kind: K, value: string | Recip
 class StepWriter extends Writer {
   protected readonly steps: Step[];
   constructor(steps: Step[]) { super(ds=>{ for (const d of ds) steps.push(d); }); this.steps=steps; }
-  $include(ref: string | RecipeRef<'mixin'>): this { this.steps.push({kind:'mixin',name:refName('mixin',ref)}); return this; }
+  mixin(ref: string | RecipeRef<'mixin'>): this { this.steps.push({kind:'mixin',name:refName('mixin',ref)}); return this; }
+  /** @deprecated 旧调用兼容；新代码使用 mixin()。 */
+  $include(ref: string | RecipeRef<'mixin'>): this { return this.mixin(ref); }
 }
 export interface RecipeWriter extends StyleSetters<RecipeWriter> {}
 export class RecipeWriter extends StepWriter {}

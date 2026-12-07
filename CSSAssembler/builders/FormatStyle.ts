@@ -14,7 +14,7 @@ export interface FormatStyleOptions { spec?: Specificity; bucket?: StyleBucket; 
 interface Node { mods: Modifiers; element: string; modifier: string; steps: Step[]; children: Node[] }
 interface State { root: Node; vars: Map<string,string>; spec: Specificity | undefined; bucket: StyleBucket; name: string }
 function node(mods:Modifiers, element='', modifier=''): Node { return {mods,element,modifier,steps:[],children:[]}; }
-interface Layer { at: string; label: string; order:number; ds: Map<string,Declaration> }
+interface Layer { at: string; label: string; order:number; ds: Declaration[] }
 function compile(s: State): ClassTree {
   // 先解析引用再写入；后写入的本地属性可以覆盖 mixin，循环/未知引用不会提交半棵树。
   const layers = new Map<Node, Layer[]>(), anchors = new Set<Node>();
@@ -26,7 +26,8 @@ function compile(s: State): ClassTree {
       for (const step of steps) {
         if(++work>100000)throw new RangeError('单节点展开超过 100000 个步骤');
         if ('property' in step) {
-          const key=at+'\0'+step.property; writes.delete(key); writes.set(key,{at,label,order,d:step});
+          // CSS 允许同一属性连续声明回退值；只去掉完全相同的声明，不能按 property 覆盖。
+          const key=at+'\0'+step.property+'\0'+step.value; writes.delete(key); writes.set(key,{at,label,order,d:step});
         } else {
           const key=step.kind+':'+step.name; if(stack.has(key)) throw new Error(`循环引用 ${[...stack,key].join(' → ')}`);
           stack.add(key);
@@ -37,7 +38,11 @@ function compile(s: State): ClassTree {
     }
     expand(n.steps,'','',0);
     const byOrder=new Map<number,Layer>();
-    for(const {at,label,order,d} of writes.values()) { let g=byOrder.get(order); if (!g) {g={at,label,order,ds:new Map()};byOrder.set(order,g);}g.ds.set(d.property,d); }
+    for(const {at,label,order,d} of writes.values()) {
+      let g=byOrder.get(order);
+      if (!g) {g={at,label,order,ds:[]};byOrder.set(order,g);}
+      if (!g.ds.some(existing => existing.property===d.property && existing.value===d.value)) g.ds.push(d);
+    }
     layers.set(n,[...byOrder.values()]);
     for (const c of n.children) if (prepare(c)) anchors.add(n);
     return writes.size>0 || anchors.has(n);
@@ -72,9 +77,15 @@ export class StyleChain extends Writer {
     const root=node(plain); return new StyleChain({root,spec:normalizeSpec(options.spec),vars:new Map(),bucket:options.bucket??styleBucket,
       name:ident(options.name??'style','BEM block')},root,null);
   }
-  $declVar(name:string,value:CSSValue): this { this.#s.vars.set(customProperty(name),cssValue(value)); return this; }
+  /** 注册桶级 CSS 自定义属性；引用请使用 cssVar()，让浏览器按原生级联解析。 */
+  variable(name:string,value:CSSValue): this { this.#s.vars.set(customProperty(name),cssValue(value)); return this; }
+  /** @deprecated 旧调用兼容；新代码使用 variable() 或 cssVar()。 */
+  $declVar(name:string,value:CSSValue): this { return this.variable(name,value); }
+  /** 组合一个已注册的 Mixin / RecipeRef。 */
+  mixin(r:string|RecipeRef<'mixin'>):this { return this.#ref('mixin',r); }
   #ref<K extends DefinitionKind>(kind:K, ref:string|RecipeRef<K>):this { this.#n.steps.push({kind,name:refName(kind,ref)}); return this; }
-  $include(r:string|RecipeRef<'mixin'>):this { return this.#ref('mixin',r); }
+  /** @deprecated 旧调用兼容；新代码使用 mixin()。 */
+  $include(r:string|RecipeRef<'mixin'>):this { return this.mixin(r); }
   $media(r:string|RecipeRef<'media'>):this { return this.#ref('media',r); }
   $container(r:string|RecipeRef<'container'>):this { return this.#ref('container',r); }
   children(options?:ChildOptions):StyleChain;

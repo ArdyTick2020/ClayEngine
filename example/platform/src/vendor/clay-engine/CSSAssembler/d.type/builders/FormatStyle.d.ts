@@ -17,7 +17,13 @@ export declare class StyleChain extends Writer {
     #private;
     private constructor();
     static create(options: FormatStyleOptions): StyleChain;
+    /** 注册桶级 CSS 自定义属性；引用请使用 cssVar()，让浏览器按原生级联解析。 */
+    variable(name: string, value: CSSValue): this;
+    /** @deprecated 旧调用兼容；新代码使用 variable() 或 cssVar()。 */
     $declVar(name: string, value: CSSValue): this;
+    /** 组合一个已注册的 Mixin / RecipeRef。 */
+    mixin(r: string | RecipeRef<'mixin'>): this;
+    /** @deprecated 旧调用兼容；新代码使用 mixin()。 */
     $include(r: string | RecipeRef<'mixin'>): this;
     $media(r: string | RecipeRef<'media'>): this;
     $container(r: string | RecipeRef<'container'>): this;

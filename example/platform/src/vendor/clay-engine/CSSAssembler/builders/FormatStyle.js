@@ -20,7 +20,8 @@ function compile(s) {
                 if (++work > 100000)
                     throw new RangeError('单节点展开超过 100000 个步骤');
                 if ('property' in step) {
-                    const key = at + '\0' + step.property;
+                    // CSS 允许同一属性连续声明回退值；只去掉完全相同的声明，不能按 property 覆盖。
+                    const key = at + '\0' + step.property + '\0' + step.value;
                     writes.delete(key);
                     writes.set(key, { at, label, order, d: step });
                 }
@@ -40,10 +41,11 @@ function compile(s) {
         for (const { at, label, order, d } of writes.values()) {
             let g = byOrder.get(order);
             if (!g) {
-                g = { at, label, order, ds: new Map() };
+                g = { at, label, order, ds: [] };
                 byOrder.set(order, g);
             }
-            g.ds.set(d.property, d);
+            if (!g.ds.some(existing => existing.property === d.property && existing.value === d.value))
+                g.ds.push(d);
         }
         layers.set(n, [...byOrder.values()]);
         for (const c of n.children)
@@ -93,9 +95,15 @@ export class StyleChain extends Writer {
         return new StyleChain({ root, spec: normalizeSpec(options.spec), vars: new Map(), bucket: options.bucket ?? styleBucket,
             name: ident(options.name ?? 'style', 'BEM block') }, root, null);
     }
-    $declVar(name, value) { this.#s.vars.set(customProperty(name), cssValue(value)); return this; }
+    /** 注册桶级 CSS 自定义属性；引用请使用 cssVar()，让浏览器按原生级联解析。 */
+    variable(name, value) { this.#s.vars.set(customProperty(name), cssValue(value)); return this; }
+    /** @deprecated 旧调用兼容；新代码使用 variable() 或 cssVar()。 */
+    $declVar(name, value) { return this.variable(name, value); }
+    /** 组合一个已注册的 Mixin / RecipeRef。 */
+    mixin(r) { return this.#ref('mixin', r); }
     #ref(kind, ref) { this.#n.steps.push({ kind, name: refName(kind, ref) }); return this; }
-    $include(r) { return this.#ref('mixin', r); }
+    /** @deprecated 旧调用兼容；新代码使用 mixin()。 */
+    $include(r) { return this.mixin(r); }
     $media(r) { return this.#ref('media', r); }
     $container(r) { return this.#ref('container', r); }
     children(options = {}, build) {

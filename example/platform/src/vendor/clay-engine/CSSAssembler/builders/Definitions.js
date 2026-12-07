@@ -14,7 +14,9 @@ class StepWriter extends Writer {
     steps;
     constructor(steps) { super(ds => { for (const d of ds)
         steps.push(d); }); this.steps = steps; }
-    $include(ref) { this.steps.push({ kind: 'mixin', name: refName('mixin', ref) }); return this; }
+    mixin(ref) { this.steps.push({ kind: 'mixin', name: refName('mixin', ref) }); return this; }
+    /** @deprecated 旧调用兼容；新代码使用 mixin()。 */
+    $include(ref) { return this.mixin(ref); }
 }
 export class RecipeWriter extends StepWriter {
 }
